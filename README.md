@@ -14,6 +14,8 @@
   <a href="https://github.com/line-inc/linebrowser"><img src="https://img.shields.io/badge/GitHub-Line%20Inc.-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
 </p>
 
+> This is the **Android** branch. Line Browser for **Windows and Linux** is on the [`main`](https://github.com/line-inc/linebrowser/tree/main) branch, the **iOS** app on [`ios`](https://github.com/line-inc/linebrowser/tree/ios).
+
 ---
 
 **Line Browser** is a premium mobile web browser focused on privacy, high performance, freedom, and advanced customization, officially developed by **Line Inc.**.
