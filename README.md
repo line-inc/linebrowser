@@ -56,6 +56,11 @@ Line's look, Line's settings and its own updates — and nothing sent to anyone.
 - 🔄 **Updates** signed with the Line Browser key, checked every 12 hours
 - Its own profile (`~/.linebrowser`, `%APPDATA%\LineBrowser`): it never touches a Firefox profile
 
+| | |
+|---|---|
+| ![New tab](desktop/screenshots/linux-new-tab.png) | ![Settings](desktop/screenshots/linux-settings.png) |
+| ![About Line Browser](desktop/screenshots/linux-about.png) | ![Private window](desktop/screenshots/linux-private.png) |
+
 How it is built, and how to build it yourself: [`desktop/README.md`](desktop/README.md).
 
 ## 🔒 Privacy

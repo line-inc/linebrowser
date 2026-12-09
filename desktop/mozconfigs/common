@@ -16,6 +16,9 @@ ac_add_options --disable-debug
 ac_add_options --disable-tests
 ac_add_options --enable-hardening
 ac_add_options --enable-rust-simd
+# No debug symbols: there is no crash reporter to use them, and without them the
+# Rust part (gkrust) builds in a fraction of the memory (it needed >26 GB for Windows).
+ac_add_options --disable-debug-symbols
 ac_add_options --enable-bootstrap
 
 # --- nothing goes to Mozilla (telemetry reporting is already off in unofficial builds)
