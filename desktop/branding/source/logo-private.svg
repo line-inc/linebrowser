@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Line Browser private windows: the Line square in the night colours -->
+  <rect x="32" y="32" width="448" height="448" rx="40" fill="#25183f"/>
+  <rect x="32" y="32" width="448" height="448" rx="40" fill="none" stroke="#39c653" stroke-width="20"/>
+  <rect x="200" y="328" width="112" height="22" rx="4" fill="#39c653"/>
+</svg>

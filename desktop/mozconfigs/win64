@@ -1,0 +1,7 @@
+# Line Browser for Windows x64, cross-compiled on Linux with clang-cl and the
+# Windows SDK that mach downloads (WINSYSROOT is bootstrapped from build/vs).
+. "$topsrcdir/linebrowser-mozconfigs/common"
+ac_add_options --target=x86_64-pc-windows-msvc
+ac_add_options --disable-default-browser-agent
+ac_add_options --disable-maintenance-service
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-linebrowser-win64

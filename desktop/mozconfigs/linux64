@@ -1,0 +1,5 @@
+# Line Browser for Linux x86_64
+. "$topsrcdir/linebrowser-mozconfigs/common"
+ac_add_options --target=x86_64-pc-linux-gnu
+ac_add_options --enable-linker=lld
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-linebrowser-linux64

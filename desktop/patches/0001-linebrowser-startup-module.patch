@@ -1,0 +1,32 @@
+diff -ru a/browser/components/BrowserGlue.sys.mjs b/browser/components/BrowserGlue.sys.mjs
+--- a/browser/components/BrowserGlue.sys.mjs	2026-12-09 01:43:40.175689436 +0200
++++ b/browser/components/BrowserGlue.sys.mjs	2026-12-09 01:43:40.186541722 +0200
+@@ -15,6 +15,7 @@
+     "resource:///modules/asrouter/ASRouterDefaultConfig.sys.mjs",
+   ASRouterNewTabHook: "resource:///modules/asrouter/ASRouterNewTabHook.sys.mjs",
+   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
++  LineBrowser: "resource:///modules/LineBrowser.sys.mjs",
+   BackupService: "moz-src:///browser/components/backup/BackupService.sys.mjs",
+   BrowserSearchTelemetry:
+     "moz-src:///browser/components/search/BrowserSearchTelemetry.sys.mjs",
+@@ -753,6 +754,9 @@
+ 
+     this._checkForOldBuildUpdates();
+ 
++    // Line Browser: first-run settings and the release notes after an update
++    lazy.LineBrowser.onFirstWindowLoaded(aWindow);
++
+     // Check if Sync is configured
+     if (Services.prefs.prefHasUserValue("services.sync.username")) {
+       lazy.WeaveService.init();
+diff -ru a/browser/components/moz.build b/browser/components/moz.build
+--- a/browser/components/moz.build	2026-12-09 01:43:40.172601906 +0200
++++ b/browser/components/moz.build	2026-12-09 01:43:40.186289422 +0200
+@@ -41,6 +41,7 @@
+     "firefoxview",
+     "genai",
+     "ipprotection",
++    "linebrowser",
+     "messagepreview",
+     "migration",
+     "mozcachedohttp",

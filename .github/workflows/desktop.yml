@@ -1,0 +1,165 @@
+# Line Browser for Windows and Linux: build, then publish a release with
+# installers, signed updates and the update feed.
+#
+#  - Manual run (Actions > Desktop > Run workflow): builds both platforms and
+#    keeps the files as workflow artifacts. Nothing is published.
+#  - Tag desktop-vX.Y.Z (must match desktop/version.env): builds, creates the
+#    GitHub release "Line Browser X.Y.Z for Windows and Linux" (never marked
+#    "latest": the Android app updates from the latest release) and updates the
+#    feed in desktop/update/ on main, which installed browsers check every 12 h.
+#
+# Secrets: LINEBROWSER_MAR_KEY = the update signing key (PEM). Without it the
+# release still has the installers, but no signed update for existing installs.
+name: Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["desktop-v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux64, win64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make room (Firefox needs ~40 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
+          sudo docker image prune -af >/dev/null
+          df -h /
+
+      - name: Check the version
+        run: |
+          . desktop/version.env
+          echo "LINEBROWSER_VERSION=$LINEBROWSER_VERSION" >> "$GITHUB_ENV"
+          echo "FIREFOX_VERSION=$FIREFOX_VERSION" >> "$GITHUB_ENV"
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "desktop-v$LINEBROWSER_VERSION" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match desktop/version.env ($LINEBROWSER_VERSION)"; exit 1
+          fi
+
+      - name: Firefox ${{ env.FIREFOX_VERSION }} source
+        run: |
+          . desktop/version.env
+          mkdir -p "$HOME/lb"
+          cd "$HOME/lb"
+          curl -fsSL --retry 3 -o src.tar.xz \
+            "https://archive.mozilla.org/pub/firefox/releases/$FIREFOX_VERSION/source/firefox-$FIREFOX_VERSION.source.tar.xz"
+          echo "$FIREFOX_SHA512  src.tar.xz" | sha512sum -c
+          tar -xJf src.tar.xz && rm src.tar.xz
+          mv "firefox-$FIREFOX_VERSION" src
+
+      - name: Build environment
+        run: docker build -t linebrowser-build --build-arg UID=$(id -u) desktop/docker
+
+      - name: Toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/lb/mozbuild
+          key: mozbuild-${{ matrix.platform }}-${{ env.FIREFOX_VERSION }}
+
+      - name: Line Browser source (branding, settings, patches)
+        run: |
+          mkdir -p "$HOME/lb/mozbuild"
+          docker run --rm -v "$HOME/lb/src:/src" -v "$PWD/desktop:/desktop:ro" \
+            linebrowser-build sh /desktop/scripts/prepare.sh /src
+
+      - name: Build
+        run: |
+          docker run --rm -v "$HOME/lb/src:/src" -v "$HOME/lb/mozbuild:/home/builder/.mozbuild" \
+            -v "$PWD/desktop:/desktop:ro" linebrowser-build \
+            sh /desktop/scripts/build.sh /src ${{ matrix.platform }} 4
+
+      - name: Collect
+        run: |
+          V=$LINEBROWSER_VERSION D="$HOME/lb/src/obj-linebrowser-${{ matrix.platform }}/dist"
+          mkdir out
+          case ${{ matrix.platform }} in
+            linux64)
+              cp "$D"/linebrowser-*.tar.xz "out/linebrowser-$V-linux-x86_64.tar.xz"
+              cp "$D/linebrowser-update-tools.tar.xz" out/ ;;
+            win64)
+              cp "$D"/linebrowser-*.zip "out/linebrowser-$V-windows-x64.zip"
+              cp "$D"/install/sea/*.exe "out/LineBrowser-$V-Setup-x64.exe" ;;
+          esac
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: out/
+          retention-days: 14
+
+  release:
+    name: Release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+
+      - name: Signed updates and update feed
+        env:
+          MAR_KEY: ${{ secrets.LINEBROWSER_MAR_KEY }}
+        run: |
+          . main/desktop/version.env
+          V=$LINEBROWSER_VERSION
+          mkdir -p files && mv art/linux64/linebrowser-$V-* art/win64/* files/
+          if [ -z "$MAR_KEY" ]; then
+            echo "::warning::LINEBROWSER_MAR_KEY is not set: no signed update for installed browsers"
+            exit 0
+          fi
+          sudo apt-get install -y -qq libnss3-tools >/dev/null
+          tar -xJf art/linux64/linebrowser-update-tools.tar.xz
+          umask 077; printf '%s\n' "$MAR_KEY" > key.pem
+          export MAR_KEY_PEM=$PWD/key.pem MAR_CERT_PEM=$PWD/main/desktop/update-keys/linebrowser_primary.cert.pem
+          bash main/desktop/scripts/make-update.sh update-tools files/linebrowser-$V-linux-x86_64.tar.xz linux64 upd
+          bash main/desktop/scripts/make-update.sh update-tools files/linebrowser-$V-windows-x64.zip win64 upd
+          rm -f key.pem
+          mv upd/*.mar files/
+          rm -rf main/desktop/update/release && mkdir -p main/desktop/update
+          cp -r upd/update/release main/desktop/update/
+          echo "FEED=1" >> "$GITHUB_ENV"
+
+      - name: GitHub release (not "latest")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . main/desktop/version.env
+          cd files && sha256sum * > SHA256SUMS && cd ..
+          sed "s/@VERSION@/$LINEBROWSER_VERSION/g; s/@GECKO@/$FIREFOX_VERSION/g" \
+            main/desktop/release-notes.md > notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
+            --title "Line Browser $LINEBROWSER_VERSION for Windows and Linux" \
+            --notes-file notes.md --latest=false
+
+      - name: Publish the update feed
+        if: env.FEED == '1'
+        run: |
+          cd main
+          git config user.name "line-inc"
+          git config user.email "337485568+line-inc@users.noreply.github.com"
+          git add desktop/update
+          git commit -m "Desktop update feed: Line Browser ${GITHUB_REF_NAME#desktop-v}"
+          git push origin main

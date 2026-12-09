@@ -1,0 +1,30 @@
+# Line Browser - build options shared by every platform (Line Inc., https://lineinc.ro)
+# Included by linux64 / win64. Every option here exists in Firefox's configure.
+
+# --- the product: Line Browser, never "Firefox" ----------------------------------
+ac_add_options --with-app-name=linebrowser
+ac_add_options --with-app-basename=LineBrowser
+ac_add_options --with-branding=browser/branding/linebrowser
+ac_add_options --with-distribution-id=ro.lineinc.linebrowser
+ac_add_options --enable-update-channel=release
+export MOZ_APP_REMOTINGNAME=linebrowser
+
+# --- an optimized release build -------------------------------------------------
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --enable-hardening
+ac_add_options --enable-rust-simd
+ac_add_options --enable-bootstrap
+
+# --- nothing goes to Mozilla (telemetry reporting is already off in unofficial builds)
+ac_add_options --disable-crashreporter
+export MOZ_REQUIRE_SIGNING=1
+
+# --- Line Browser updates ----------------------------------------------------------
+# The Mozilla updater, fed from GitHub Pages and accepting only MARs signed with the
+# Line Browser key (prepare.sh installs the key; see desktop/README.md).
+ac_add_options --enable-updater
+export MAR_CHANNEL_ID=linebrowser-release
+export ACCEPTED_MAR_CHANNEL_IDS=linebrowser-release

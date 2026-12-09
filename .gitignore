@@ -1,0 +1,7 @@
+# build trees and outputs (desktop/README.md: "Building it yourself")
+firefox-*/
+*.tar.xz
+*.mar
+# never commit signing keys
+*.key.pem
+*.p12
