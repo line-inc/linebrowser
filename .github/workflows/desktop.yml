@@ -94,7 +94,7 @@ jobs:
               cp "$D/linebrowser-update-tools.tar.xz" out/ ;;
             win64)
               cp "$D"/linebrowser-*.zip "out/linebrowser-$V-windows-x64.zip"
-              cp "$D"/install/sea/*.exe "out/LineBrowser-$V-Setup-x64.exe" ;;
+              cp "$D"/linebrowser-*.installer.exe "out/LineBrowser-$V-Setup-x64.exe" ;;
           esac
           ls -la out
 

@@ -1,0 +1,30 @@
+diff -ru a/browser/app/module.ver b/browser/app/module.ver
+--- a/browser/app/module.ver	2026-12-09 17:01:19.769276416 +0200
++++ b/browser/app/module.ver	2026-12-09 17:01:19.780092382 +0200
+@@ -1,8 +1,8 @@
+-WIN32_MODULE_COMPANYNAME=Mozilla Corporation
+-WIN32_MODULE_COPYRIGHT=©Firefox and Mozilla Developers; available under the MPL 2 license.
++WIN32_MODULE_COMPANYNAME=Line Inc.
++WIN32_MODULE_COPYRIGHT=©Line Inc., Firefox and Mozilla Developers; available under the MPL 2 license.
+ WIN32_MODULE_PRODUCTVERSION=@MOZ_APP_WINVERSION@
+ WIN32_MODULE_PRODUCTVERSION_STRING=@MOZ_APP_VERSION@
+-WIN32_MODULE_TRADEMARKS=Firefox is a Trademark of The Mozilla Foundation.
++WIN32_MODULE_TRADEMARKS=Line Browser is made by Line Inc. on the Gecko engine by Mozilla.
+ WIN32_MODULE_DESCRIPTION=@MOZ_APP_DISPLAYNAME@
+ WIN32_MODULE_PRODUCTNAME=@MOZ_APP_DISPLAYNAME@
+ WIN32_MODULE_NAME=@MOZ_APP_DISPLAYNAME@
+diff -ru a/browser/app/pbproxy/module.ver b/browser/app/pbproxy/module.ver
+--- a/browser/app/pbproxy/module.ver	2026-12-09 17:01:19.793892703 +0200
++++ b/browser/app/pbproxy/module.ver	2026-12-09 17:01:19.804234848 +0200
+@@ -1,8 +1,8 @@
+-WIN32_MODULE_COMPANYNAME=Mozilla Corporation
+-WIN32_MODULE_COPYRIGHT=©Firefox and Mozilla Developers; available under the MPL 2 license.
++WIN32_MODULE_COMPANYNAME=Line Inc.
++WIN32_MODULE_COPYRIGHT=©Line Inc., Firefox and Mozilla Developers; available under the MPL 2 license.
+ WIN32_MODULE_PRODUCTVERSION=@MOZ_APP_WINVERSION@
+ WIN32_MODULE_PRODUCTVERSION_STRING=@MOZ_APP_VERSION@
+-WIN32_MODULE_TRADEMARKS=Firefox is a Trademark of The Mozilla Foundation.
++WIN32_MODULE_TRADEMARKS=Line Browser is made by Line Inc. on the Gecko engine by Mozilla.
+ WIN32_MODULE_DESCRIPTION=@MOZ_APP_DISPLAYNAME@
+ WIN32_MODULE_PRODUCTNAME=@MOZ_APP_DISPLAYNAME@
+ WIN32_MODULE_NAME=@MOZ_APP_DISPLAYNAME@
