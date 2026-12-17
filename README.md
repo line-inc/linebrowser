@@ -21,9 +21,17 @@
 | Platform | Engine | Get it |
 |---|---|---|
 | **Windows 10/11** (64-bit) | Gecko | `LineBrowser-*-Setup-x64.exe` from the [desktop releases](https://github.com/line-inc/linebrowser/releases?q=desktop-v&expanded=true) |
-| **Linux** (x86_64) | Gecko | `linebrowser-*-linux-x86_64.tar.xz` from the [desktop releases](https://github.com/line-inc/linebrowser/releases?q=desktop-v&expanded=true) |
+| **Windows 7, 8, 8.1** (64/32-bit) | Gecko (Legacy edition) | `LineBrowser-*-Legacy-Setup-x64.exe` or `-x86.exe` from the [desktop releases](https://github.com/line-inc/linebrowser/releases?q=desktop-v&expanded=true) |
+| **Linux** (x86_64) | Gecko | the command below, or `linebrowser-*-linux-x86_64.tar.xz` from the [desktop releases](https://github.com/line-inc/linebrowser/releases?q=desktop-v&expanded=true) |
 | **Android** 8.0+ | GeckoView | `.apk` from the [latest release](https://github.com/line-inc/linebrowser/releases/latest) |
 | **iOS** | WebKit | `.ipa` from the [releases](https://github.com/line-inc/linebrowser/releases) |
+
+**Linux, in a terminal** (installs for your user, no root; `sh -s -- --system` installs
+for everyone in `/opt`, `sh -s -- --uninstall` removes it):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/line-inc/linebrowser/main/desktop/install.sh | sh
+```
 
 Every version updates itself: the desktop and Android apps check GitHub for a new
 release every 12 hours.
@@ -41,8 +49,19 @@ The earlier desktop launchers are kept as the tags `archive/windows-launcher` an
 
 ## 🖥️ Line Browser for Windows and Linux
 
-A full desktop browser built from the Firefox source code (the Gecko engine), with
-Line's look, Line's settings and its own updates — and nothing sent to anyone.
+A full desktop browser built on the Gecko engine (Firefox ESR, the long-term
+version that gets Mozilla's security fixes), with Line's look, Line's features and its
+own updates — and nothing sent to anyone.
+
+- 🚀 **Line setup** on first start, like the Android app: language, theme, search engine,
+  layout, privacy (with Tor or a proxy), recommended add-ons, updates, import
+- 🟢 **Line Dark** and **Line Light** themes, green everywhere, no Firefox art
+- 🧰 **Line Tools**: Burn Data (`Alt+Shift+B`), copy links without trackers, Universal
+  Copy on sites that block it, hide AI overviews in search results, dark pages, video
+  speed keys
+- ⚙️ **about:line**: every Line feature and quick switch on one page
+- 👤 **Line account** (optional): theme, search engine, layout and privacy settings follow
+  you to every computer; bookmarks, passwords and history are never sent to Line Inc.
 
 - 🛡️ **Line Shield** pre-installed (uBlock Origin): ads, trackers and malware sites blocked
 - 🔒 **Private by default**: no telemetry, studies or crash reports; no sponsored
@@ -58,15 +77,16 @@ Line's look, Line's settings and its own updates — and nothing sent to anyone.
 
 | | |
 |---|---|
-| ![New tab](desktop/screenshots/linux-new-tab.png) | ![Settings](desktop/screenshots/linux-settings.png) |
-| ![About Line Browser](desktop/screenshots/linux-about.png) | ![Private window](desktop/screenshots/linux-private.png) |
+| ![Line setup on the first start](desktop/screenshots/linux-setup.png) | ![New tab](desktop/screenshots/linux-new-tab.png) |
+| ![about:line with the Line account](desktop/screenshots/linux-account.png) | ![Settings](desktop/screenshots/linux-settings.png) |
+| ![Private window](desktop/screenshots/linux-private.png) | ![About Line Browser](desktop/screenshots/linux-about.png) |
 
 How it is built, and how to build it yourself: [`desktop/README.md`](desktop/README.md).
 
 ## 🔒 Privacy
 
-Line Browser for Windows and Linux sends **nothing** to Line Inc.: no telemetry, no
-usage statistics, no crash reports, no studies. It only connects to:
+Line Browser for Windows and Linux sends **nothing** to Line Inc. unless you sign in to a
+Line account: no telemetry, no usage statistics, no crash reports, no studies. It only connects to:
 
 - the websites you open, and the search engine you choose (DuckDuckGo by default);
 - GitHub, every 12 hours, to check for Line Browser updates (`update.xml`, then the
@@ -75,7 +95,11 @@ usage statistics, no crash reports, no studies. It only connects to:
   Browsing (lists of dangerous sites, checked on your computer), Mozilla's servers for
   tracking-protection and certificate lists, add-on updates from addons.mozilla.org and
   the network check for Wi-Fi login pages;
-- Mozilla's servers for Sync, only if you sign in to a Mozilla account.
+- Mozilla's servers for Sync, only if you sign in to a Mozilla account;
+- lineinc.ro, only if you sign in to a Line account (it syncs theme, search engine,
+  layout and privacy switches — never bookmarks, passwords or history).
+
+Full details: [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md)
 
 ## 📜 License
 

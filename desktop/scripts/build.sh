@@ -3,6 +3,7 @@
 #   desktop/scripts/build.sh SOURCE_DIR linux64|win64 [JOBS]
 # Output: SOURCE_DIR/obj-linebrowser-<platform>/dist/ (linebrowser-*.tar.xz, or .zip + .installer.exe)
 set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$(cd "$1" && pwd) PLATFORM=$2 JOBS=${3:-$(nproc)}
 [ -e "$SRC/.linebrowser-prepared" ] || { echo "run prepare.sh on $SRC first" >&2; exit 1; }
 cd "$SRC"
@@ -12,8 +13,17 @@ export MOZBUILD_STATE_PATH=${MOZBUILD_STATE_PATH:-$HOME/.mozbuild}
 export MOZ_NOSPAM=1
 ./mach --no-interactive configure
 ./mach --no-interactive build -j"$JOBS"
+# Windows: sign the programs as Line Inc. before they are packaged, when a
+# certificate is given (LINEBROWSER_SIGN_PFX, see sign-win.sh)
+SIGN=; [ "$PLATFORM" != linux64 ] && [ -n "${LINEBROWSER_SIGN_PFX:-}" ] && SIGN=$HERE/sign-win.sh
+if [ -n "$SIGN" ]; then
+    find "obj-linebrowser-$PLATFORM/dist/bin" -type f \( -name '*.exe' -o -name '*.dll' \) -exec sh "$SIGN" {} +
+fi
 # (for Windows this also makes the installer: dist/linebrowser-*.installer.exe)
 ./mach --no-interactive package
+if [ -n "$SIGN" ]; then
+    sh "$SIGN" "obj-linebrowser-$PLATFORM"/dist/linebrowser-*.installer.exe
+fi
 # The Linux build also gives the tools that make signed updates (make-update.sh)
 if [ "$PLATFORM" = linux64 ]; then
     D="obj-linebrowser-$PLATFORM/dist"; T="$D/update-tools"

@@ -77,13 +77,14 @@ pref("browser.contentblocking.report.vpn.enabled", false);
 pref("browser.contentblocking.report.monitor.enabled", false);
 pref("browser.contentblocking.report.lockwise.enabled", false);
 pref("browser.preferences.moreFromMozilla", false);
+pref("browser.settings-redesign.promo.dismissed", true);
 pref("extensions.getAddons.showPane", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 pref("browser.ipProtection.enabled", false);
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", false);
 
 // ---- Privacy: strict tracking protection, HTTPS-only, Global Privacy Control -------
-pref("browser.contentblocking.category", "strict");
+// ("strict" itself is switched on at the first start, in LineBrowser.sys.mjs)
 pref("privacy.trackingprotection.enabled", true);
 pref("privacy.trackingprotection.socialtracking.enabled", true);
 pref("privacy.query_stripping.enabled", true);
@@ -124,3 +125,37 @@ pref("browser.aboutConfig.showWarning", false);
 pref("extensions.installDistroAddons", true);
 // Line Browser's own startup work (LineBrowser.sys.mjs).
 pref("linebrowser.firstrun.done", false);
+
+// ---- No Firefox onboarding, pop-ups or promo animations ------------------------------
+// Line Browser has its own first-run setup (about:linesetup), so Firefox's welcome
+// pages, "make Firefox default" spotlights and feature tours are switched off.
+pref("browser.aboutwelcome.enabled", false);
+pref("browser.shell.checkDefaultBrowser", false);
+pref("browser.shell.didSkipDefaultBrowserCheckOnFirstRun", true);
+pref("browser.startup.upgradeDialog.enabled", false);
+pref("browser.messaging-system.whatsNewPanel.enabled", false);
+pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{\"id\":\"onboarding\",\"type\":\"local\",\"localProvider\":\"OnboardingMessageProvider\",\"enabled\":false,\"exclude\":[]}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "{\"id\":\"cfr\",\"enabled\":false,\"type\":\"remote-settings\",\"collection\":\"cfr\",\"updateCycleInMs\":3600000}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.message-groups", "{\"id\":\"message-groups\",\"enabled\":false,\"type\":\"remote-settings\",\"collection\":\"message-groups\",\"updateCycleInMs\":3600000}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments", "{\"id\":\"messaging-experiments\",\"enabled\":false,\"type\":\"remote-experiments\",\"updateCycleInMs\":3600000}");
+pref("browser.newtabpage.activity-stream.feeds.asrouterfeed", false);
+pref("browser.newtabpage.activity-stream.logowordmark.alwaysVisible", true);
+pref("browser.newtabpage.activity-stream.newtabWallpapers.enabled", true);
+pref("browser.newtabpage.activity-stream.discoverystream.enabled", false);
+pref("browser.privatebrowsing.vpnpromourl", "");
+pref("browser.privatebrowsing.promoEnabled", false);
+pref("browser.firefox-view.feature-tour", "{\"screen\":\"\",\"complete\":true}");
+pref("browser.migrate.content-modal.enabled", false);
+pref("browser.backup.preferences.ui.enabled", false);
+pref("browser.profiles.enabled", true);
+pref("trailhead.firstrun.didSeeAboutWelcome", true);
+// Websites that look for "Firefox" in the browser name must accept Line Browser:
+// "... Gecko/20100101 Firefox/153.0 LineBrowser/..."
+pref("general.useragent.compatMode.firefox", true);
+// Line green focus rings and checkboxes in web forms too
+pref("ui.accentcolor", "#1e7d32");
+// Reject cookie banners automatically (can be changed in about:line or the setup)
+pref("cookiebanners.service.mode", 1);
+pref("cookiebanners.service.mode.privateBrowsing", 1);
+// Line Tools button stays visible in the toolbar
+pref("extensions.unifiedExtensions.enabled", true);

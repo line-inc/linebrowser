@@ -3,48 +3,177 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Line Browser (Line Inc., https://lineinc.ro) - work done when the first
- * browser window opens. Called from BrowserGlue._onFirstWindowLoaded.
+ * Line Browser (Line Inc., https://lineinc.ro) - startup work.
  *
- *  - First start: DuckDuckGo becomes the default search engine, in normal and
- *    private windows. Done once; the user can change it in Settings.
- *  - After an update: the release notes of the new Line Browser version open
- *    in a background tab, once per version (like Line Browser for Android).
- *  - Linux: Line Browser adds itself to the applications menu
- *    (~/.local/share/applications/linebrowser.desktop) and keeps the entry
- *    pointing at the folder it runs from.
+ * beforeUIStartup (BrowserGlue._beforeUIStartup, before any window):
+ *  - Line names in every language: Mozilla's language packs carry their own
+ *    "Firefox" brand strings, so Line's brand files (resource://linebrowser-l10n/)
+ *    are put ahead of them in the localization registry.
+ *  - Line Tools (Universal Copy, AI Overview Blocker, Burn Data, video speed,
+ *    dark pages) is installed/updated as a built-in add-on.
+ *
+ * onFirstWindowLoaded (BrowserGlue._onFirstWindowLoaded):
+ *  - First start: Line Dark theme, DuckDuckGo, then the Line setup
+ *    (about:linesetup) opens in the first tab.
+ *  - After a Line update: the release notes open in a background tab.
+ *  - After a Gecko update: the chosen language pack is downloaded again.
+ *  - Linux: the applications-menu entry is kept up to date.
+ *  - Line account: settings sync starts if this profile is signed in.
  */
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  BuiltInThemes: "resource:///modules/BuiltInThemes.sys.mjs",
 });
 
 const PREF_FIRSTRUN = "linebrowser.firstrun.done";
+const PREF_SETUP = "linebrowser.setup.done";
 const PREF_VERSION = "linebrowser.version"; // set by distribution.ini
 const PREF_LAST_VERSION = "linebrowser.lastSeenVersion";
+const PREF_LAST_GECKO = "linebrowser.lastGeckoVersion";
 const RELEASES = "https://github.com/line-inc/linebrowser/releases";
+const TOOLS_ID = "line-tools@lineinc.ro";
+const TOOLS_URL = "resource://linebrowser-tools/";
+const L10N_SOURCE = "linebrowser-brand";
+export const LINE_THEMES = {
+  dark: "line-dark@lineinc.ro",
+  light: "line-light@lineinc.ro",
+  system: "default-theme@mozilla.org",
+};
 
 function log(msg) {
   console.info("Line Browser: " + msg);
 }
 
+/** Text of a built-in file (resource:// or chrome://), on every Gecko version. */
+function readURL(url) {
+  let { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
+  return new Promise((resolve, reject) => {
+    NetUtil.asyncFetch({ uri: url, loadUsingSystemPrincipal: true }, (stream, status) => {
+      if (!Components.isSuccessCode(status)) {
+        reject(new Error(`${url}: ${status}`));
+        return;
+      }
+      resolve(NetUtil.readInputStreamToString(stream, stream.available(), { charset: "UTF-8" }));
+    });
+  });
+}
+
+/** The search service moved from Services.search to a module (Gecko 13x). */
+export async function getSearchService() {
+  let search;
+  try {
+    ({ SearchService: search } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/search/SearchService.sys.mjs"
+    ));
+  } catch (e) {
+    search = Services.search;
+  }
+  await search.init();
+  return search;
+}
+
 export const LineBrowser = {
   _started: false,
+  _early: false,
+
+  /** The Line Browser version (1.0.0), not the Gecko one. */
+  get version() {
+    return Services.prefs.getStringPref(PREF_VERSION, "");
+  },
+
+  beforeUIStartup() {
+    if (this._early) {
+      return;
+    }
+    this._early = true;
+    try {
+      this.applyBrandStrings();
+      Services.obs.addObserver(
+        () => this.applyBrandStrings(),
+        "webextension-langpack-startup"
+      );
+    } catch (e) {
+      console.error("Line Browser brand strings", e);
+    }
+    this._installLineTools().catch(e => console.error("Line Tools", e));
+  },
+
+  /**
+   * Line's brand files must win over the language packs' (which say "Firefox").
+   * The registry uses sources in the order they were registered, so every
+   * language pack source is taken out and registered again after Line's.
+   */
+  applyBrandStrings() {
+    let reg = L10nRegistry.getInstance();
+    let locales = Services.prefs
+      .getStringPref("linebrowser.l10n.brandLocales", "")
+      .split(",")
+      .filter(Boolean);
+    if (!locales.length) {
+      return;
+    }
+    let langpackSources = reg
+      .getSourceNames()
+      .map(name => name.match(/^(.+)-(langpack-([^@]+)@[^ ]+)$/))
+      .filter(Boolean);
+    if (reg.hasSource(L10N_SOURCE)) {
+      reg.removeSources([L10N_SOURCE]);
+    }
+    reg.removeSources(langpackSources.map(m => m[0]));
+    reg.registerSources([
+      new L10nFileSource(
+        L10N_SOURCE,
+        "app",
+        locales,
+        "resource://linebrowser-l10n/{locale}/"
+      ),
+    ]);
+    reg.registerSources(
+      langpackSources.map(([name, sourceName, langpackId, locale]) => {
+        let base = sourceName == "toolkit" ? "" : sourceName + "/";
+        return new L10nFileSource(
+          name,
+          langpackId,
+          [locale],
+          `resource://${langpackId}/${base}localization/{locale}/`
+        );
+      })
+    );
+  },
+
+  async _installLineTools() {
+    // Built-in add-ons ship inside Line Browser (no download, no signing).
+    let manifest = JSON.parse(await readURL(TOOLS_URL + "manifest.json"));
+    await lazy.AddonManager.maybeInstallBuiltinAddon(
+      TOOLS_ID,
+      manifest.version,
+      TOOLS_URL
+    );
+  },
 
   onFirstWindowLoaded(win) {
     if (this._started) {
       return;
     }
     this._started = true;
-    this._firstRun().catch(e => console.error("Line Browser first run", e));
+    let firstRun = !Services.prefs.getBoolPref(PREF_FIRSTRUN, false);
+    this._firstRun(win, firstRun).catch(e =>
+      console.error("Line Browser first run", e)
+    );
     try {
       this._whatsNew(win);
     } catch (e) {
       console.error("Line Browser what's new", e);
     }
+    this._geckoUpdated().catch(e => console.error("Line Browser language", e));
+    // Line account: settings sync, if signed in (see LineAccount.sys.mjs)
+    ChromeUtils.importESModule("resource:///modules/LineAccount.sys.mjs")
+      .LineAccount.init()
+      .catch(e => console.error("Line account", e));
     if (AppConstants.platform == "linux") {
       this._linuxMenuEntry().catch(e =>
         console.error("Line Browser menu entry", e)
@@ -52,26 +181,95 @@ export const LineBrowser = {
     }
   },
 
-  /** The Line Browser version (1.0.0), not the Gecko one. */
-  get version() {
-    return Services.prefs.getStringPref(PREF_VERSION, "");
+  async _firstRun(win, firstRun) {
+    if (firstRun) {
+      Services.prefs.setBoolPref(PREF_FIRSTRUN, true);
+      // Setting it (instead of a default value) is what switches on every part
+      // of strict tracking protection.
+      Services.prefs.setStringPref("browser.contentblocking.category", "strict");
+      await this.setTheme("dark");
+      let search = await getSearchService();
+      let ddg =
+        search.getEngineById?.("ddg") || search.getEngineByName("DuckDuckGo");
+      if (ddg) {
+        let reason = search.CHANGE_REASON?.UNKNOWN ?? 0;
+        await search.setDefault(ddg, reason);
+        await search.setDefaultPrivate(ddg, reason);
+      }
+    }
+    // The setup shows until it is finished (or skipped), even after a restart
+    // for a new language.
+    if (!Services.prefs.getBoolPref(PREF_SETUP, false)) {
+      this.openSetup(win);
+    }
   },
 
-  async _firstRun() {
-    if (Services.prefs.getBoolPref(PREF_FIRSTRUN, false)) {
+  openSetup(win) {
+    let gBrowser = win.gBrowser;
+    if (!gBrowser) {
       return;
     }
-    await lazy.SearchService.init();
-    let ddg =
-      lazy.SearchService.getEngineById("ddg") ||
-      lazy.SearchService.getEngineByName("DuckDuckGo");
-    if (ddg) {
-      let reason = lazy.SearchService.CHANGE_REASON.UNKNOWN;
-      await lazy.SearchService.setDefault(ddg, reason);
-      await lazy.SearchService.setDefaultPrivate(ddg, reason);
-      log("DuckDuckGo is the default search engine");
+    let tab = gBrowser.addTrustedTab("about:linesetup", { index: 0 });
+    gBrowser.selectedTab = tab;
+  },
+
+  /**
+   * Burn Data (like Line Browser for Android): history, cookies, site data,
+   * cache, form data, downloads list and sessions are deleted, every tab is
+   * closed and one clean window opens.
+   */
+  async burnData() {
+    let { Sanitizer } = ChromeUtils.importESModule(
+      "resource:///modules/Sanitizer.sys.mjs"
+    );
+    await Sanitizer.sanitize(
+      ["cache", "cookies", "offlineApps", "history", "formdata", "downloads", "sessions", "openWindows"],
+      { ignoreTimespan: true }
+    );
+    log("data burned");
+  },
+
+  async setTheme(name) {
+    // Built-in themes are installed some time after the first window opens
+    await lazy.BuiltInThemes.ensureBuiltInThemes();
+    let addon = await lazy.AddonManager.getAddonByID(LINE_THEMES[name]);
+    if (addon) {
+      await addon.enable();
     }
-    Services.prefs.setBoolPref(PREF_FIRSTRUN, true);
+  },
+
+  /** archive.mozilla.org language pack for the running Gecko version. */
+  langpackURL(locale) {
+    // ESR builds show e.g. "153.9.0esr", the folder name on the archive.
+    let v = AppConstants.MOZ_APP_VERSION_DISPLAY;
+    return `https://archive.mozilla.org/pub/firefox/releases/${v}/linux-x86_64/xpi/${locale}.xpi`;
+  },
+
+  async installLanguage(locale) {
+    if (locale != "en-US") {
+      let install = await lazy.AddonManager.getInstallForURL(
+        this.langpackURL(locale),
+        { telemetryInfo: { source: "linebrowser-setup" } }
+      );
+      await install.install();
+    }
+    Services.locale.requestedLocales = [locale];
+    Services.prefs.setStringPref("linebrowser.language", locale);
+  },
+
+  async _geckoUpdated() {
+    let gecko = AppConstants.MOZ_APP_VERSION;
+    let last = Services.prefs.getStringPref(PREF_LAST_GECKO, "");
+    Services.prefs.setStringPref(PREF_LAST_GECKO, gecko);
+    let locale = Services.prefs.getStringPref("linebrowser.language", "en-US");
+    if (!last || last == gecko || locale == "en-US") {
+      return;
+    }
+    // A new ESR line makes the old language pack incompatible.
+    if (!Services.locale.availableLocales.includes(locale)) {
+      log(`language pack ${locale} for Gecko ${gecko}`);
+      await this.installLanguage(locale);
+    }
   },
 
   async _linuxMenuEntry() {
@@ -141,13 +339,8 @@ export const LineBrowser = {
       return;
     }
     log(`updated from ${last} to ${current}`);
-    let gBrowser = win.gBrowser;
-    if (gBrowser) {
-      gBrowser.addTab(`${RELEASES}/tag/desktop-v${current}`, {
-        inBackground: true,
-        triggeringPrincipal:
-          Services.scriptSecurityManager.getSystemPrincipal(),
-      });
-    }
+    win.gBrowser?.addTrustedTab(`${RELEASES}/tag/desktop-v${current}`, {
+      inBackground: true,
+    });
   },
 };

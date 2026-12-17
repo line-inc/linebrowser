@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Line Browser first-run setup (about:linesetup) - Line Inc. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: data: moz-icon: page-icon: https:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>Line Browser Setup</title>
+  <link rel="icon" href="chrome://branding/content/about-logo.svg">
+  <link rel="stylesheet" href="chrome://browser/content/linebrowser/setup.css">
+  <script src="chrome://browser/content/linebrowser/setup.js" type="module"></script>
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <header class="top">
+      <span id="step-pill" class="pill"></span>
+      <button id="skip" class="link-button" type="button"></button>
+    </header>
+
+    <div class="logo" aria-hidden="true"><div class="square"><div class="dash"></div></div></div>
+
+    <h1 id="title"></h1>
+    <p id="subtitle" class="subtitle"></p>
+
+    <section id="body" class="body"></section>
+
+    <footer class="bottom">
+      <div id="dots" class="dots" aria-hidden="true"></div>
+      <div class="nav">
+        <button id="back" class="ghost" type="button"></button>
+        <button id="next" class="primary" type="button"></button>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

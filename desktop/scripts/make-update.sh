@@ -4,25 +4,31 @@
 #     TOOLS_DIR  the "update tools" of a Linux build (see build.sh): mar, signmar,
 #                lib/ (the NSS libraries signmar needs), make_full_update.sh, common.sh
 #     PACKAGE    linebrowser-*.linux-x86_64.tar.xz or linebrowser-*.win64.zip
-#     PLATFORM   linux64 | win64
+#     PLATFORM   linux64 | win64 | legacy-win64 | legacy-win32 (Legacy edition, Windows 7/8.1)
 #   env: MAR_KEY_PEM, MAR_CERT_PEM   the Line Browser update key (PEM, never committed)
 #   needs: openssl, xz, unzip, certutil and pk12util (Ubuntu: libnss3-tools)
 # Output in OUT_DIR:
 #   linebrowser-<version>-<platform>.complete.mar
-#   update/release/<BUILD_TARGET>/update.xml   (one per BUILD_TARGET of the platform)
+#   update/release/<BUILD_TARGET>/update.xml   (one per BUILD_TARGET of the platform;
+#   update/legacy/release/... for the Legacy edition)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 . "$HERE/version.env"
 TOOLS=$(cd "$1" && pwd) PACKAGE=$(realpath "$2") PLATFORM=$3 OUT=$(mkdir -p "$4" && cd "$4" && pwd)
 : "${MAR_KEY_PEM:?set MAR_KEY_PEM to the update signing key}" "${MAR_CERT_PEM:?set MAR_CERT_PEM}"
-CHANNEL=release MAR_CHANNEL_ID=linebrowser-release
+CHANNEL=release MAR_CHANNEL_ID=linebrowser-release FEED=update/release
+# The Legacy edition has its own feed and channel id: a Windows 7 PC must never
+# be offered (or accept) an update of the main edition, which cannot run there.
+case $PLATFORM in legacy-*) MAR_CHANNEL_ID=linebrowser-legacy FEED=update/legacy/release ;; esac
 TAG="desktop-v$LINEBROWSER_VERSION"
 DOWNLOAD="https://github.com/line-inc/linebrowser/releases/download/$TAG"
 
 case $PLATFORM in
   linux64) TARGETS="Linux_x86_64-gcc3" ;;
   # x64 Windows, also running emulated on ARM64 Windows
-  win64)   TARGETS="WINNT_x86_64-msvc-x64 WINNT_x86_64-msvc-aarch64" ;;
+  win64|legacy-win64) TARGETS="WINNT_x86_64-msvc-x64 WINNT_x86_64-msvc-aarch64" ;;
+  # 32-bit Windows, and 32-bit Line on 64-bit Windows
+  legacy-win32) TARGETS="WINNT_x86-msvc WINNT_x86-msvc-x86 WINNT_x86-msvc-x64" ;;
   *) echo "unknown platform $PLATFORM" >&2; exit 1 ;;
 esac
 
@@ -60,8 +66,8 @@ echo "signed and verified: $NAME"
 SIZE=$(stat -c %s "$OUT/$NAME")
 HASH=$(sha512sum "$OUT/$NAME" | cut -d' ' -f1)
 for t in $TARGETS; do
-    mkdir -p "$OUT/update/$CHANNEL/$t"
-    cat > "$OUT/update/$CHANNEL/$t/update.xml" <<EOF
+    mkdir -p "$OUT/$FEED/$t"
+    cat > "$OUT/$FEED/$t/update.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <updates>
   <update type="minor" displayVersion="$LINEBROWSER_VERSION" appVersion="$GECKO" platformVersion="$GECKO" buildID="$BUILDID" detailsURL="https://github.com/line-inc/linebrowser/releases/tag/$TAG">

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": { "gecko": { "id": "line-light@lineinc.ro" } },
+  "name": "Line Light",
+  "description": "Line Browser's light green theme.",
+  "author": "Line Inc.",
+  "version": "1.0.0",
+  "icons": { "32": "icon.svg" },
+  "theme": {
+    "colors": {
+      "frame": "#e3efe6", "frame_inactive": "#eaf3ec", "tab_background_text": "#1d3b24",
+      "tab_selected": "#ffffff", "tab_text": "#0b0d0c", "tab_line": "#1e7d32", "tab_loading": "#1e7d32",
+      "toolbar": "#f6fbf7", "toolbar_text": "#0b0d0c", "toolbar_top_separator": "#d3e4d7", "toolbar_bottom_separator": "#d3e4d7",
+      "toolbar_field": "#ffffff", "toolbar_field_text": "#0b0d0c", "toolbar_field_border": "#cfe0d3",
+      "toolbar_field_focus": "#ffffff", "toolbar_field_text_focus": "#0b0d0c", "toolbar_field_border_focus": "#1e7d32",
+      "toolbar_field_highlight": "#b0f3be", "toolbar_field_highlight_text": "#0b0d0c",
+      "button_background_hover": "rgba(30, 125, 50, 0.12)", "button_background_active": "rgba(30, 125, 50, 0.22)",
+      "icons": "#1d3b24", "icons_attention": "#1e7d32",
+      "popup": "#ffffff", "popup_text": "#0b0d0c", "popup_border": "#cfe0d3", "popup_highlight": "#1e7d32", "popup_highlight_text": "#ffffff",
+      "sidebar": "#f0f7f1", "sidebar_text": "#0b0d0c", "sidebar_border": "#d3e4d7", "sidebar_highlight": "#1e7d32", "sidebar_highlight_text": "#ffffff",
+      "ntp_background": "#f6fbf7", "ntp_text": "#0b0d0c", "ntp_card_background": "#ffffff"
+    },
+    "properties": { "color_scheme": "light", "content_color_scheme": "light" }
+  }
+}

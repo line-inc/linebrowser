@@ -1,0 +1,19 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+# Line Browser (Line Inc.): about:linesetup, about:line and Line Tools
+
+browser.jar:
+% resource linebrowser-tools %content/linebrowser-tools/
+  content/browser/linebrowser/setup.html          (content/setup.html)
+  content/browser/linebrowser/setup.css           (content/setup.css)
+  content/browser/linebrowser/setup.js            (content/setup.js)
+  content/browser/linebrowser/line.html           (content/line.html)
+  content/browser/linebrowser/line.js             (content/line.js)
+  content/linebrowser-tools/manifest.json         (tools/manifest.json)
+  content/linebrowser-tools/background.js         (tools/background.js)
+  content/linebrowser-tools/content.js            (tools/content.js)
+  content/linebrowser-tools/popup.html            (tools/popup.html)
+  content/linebrowser-tools/popup.css             (tools/popup.css)
+  content/linebrowser-tools/popup.js              (tools/popup.js)
+  content/linebrowser-tools/icons/line.svg        (tools/icons/line.svg)

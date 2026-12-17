@@ -11,18 +11,27 @@ desktop/
 │   ├── source/              the Line logo as SVG (icons, tiles, installer pictures come from it)
 │   └── linebrowser/         names (brand.ftl), default settings (pref/linebrowser.js),
 │                            Windows installer names (branding.nsi), About dialog colours
-├── components/              LineBrowser.sys.mjs: first-run settings, "what's new" after updates
-├── patches/                 the few changes to Firefox's own files
+├── components/              LineBrowser.sys.mjs (startup, first run, "what's new", languages),
+│   ├── content/             about:linesetup (setup wizard) and about:line
+│   └── tools/               Line Tools, the built-in add-on (Burn Data, clean links, ...)
+├── themes/                  Line Dark and Line Light
+├── patches/                 the one change made as a patch (Windows file details)
 ├── distribution/            distribution.ini (version in About) and the pre-installed add-ons
 ├── update-keys/             public keys of the update signature
-├── mozconfigs/              build options: common, linux64, win64
+├── mozconfigs/              build options: common, linux64, win64, legacy-win64, legacy-win32
 ├── docker/Dockerfile        the build environment (Ubuntu 24.04 + Rust)
 ├── scripts/
-│   ├── prepare.sh           Firefox source  →  Line Browser source
+│   ├── prepare.sh           Firefox source  →  Line Browser source (main or legacy edition)
+│   ├── line-source-changes.py   the changes to Firefox's files, found by their text (so
+│   │                        they survive Firefox updates); green colours, Line pages, themes
+│   ├── replace-mascots.py   replaces every fox picture with Line art
+│   ├── replace-pe-icon.py   Line icon in the installer's self-extractor
+│   ├── sign-win.sh          Authenticode signature "Line Inc." (needs a certificate)
 │   ├── render-artwork.sh    draws all pictures from the SVG logo
 │   ├── fetch-addons.sh      downloads the pre-installed add-ons from addons.mozilla.org
 │   ├── build.sh             configure, build, package (and the Windows installer)
 │   └── make-update.sh       signed update (MAR) and update.xml for a package
+├── install.sh               the Linux terminal installer (curl ... | sh)
 ├── release-notes.md         text of every GitHub release
 └── update/release/…         the update feed (written by the release workflow)
 ```
@@ -42,8 +51,31 @@ desktop/
 | Updates | Mozilla's servers | GitHub releases, **signed with the Line Browser key** |
 | Profile | `~/.mozilla/firefox` | `~/.linebrowser`, `%APPDATA%\LineBrowser` |
 
+| Look | Firefox colours, fox art, onboarding | **green**, Line art, **Line setup** |
+| Version shown | Firefox version | **Line Browser version** (1.0, 1.1, …) |
+
 The browser keeps Firefox's add-on ID and Gecko version, so every add-on and every
 website works exactly as in Firefox. Every setting can still be changed by the user.
+
+## Editions
+
+| Edition | Windows | Gecko | Update feed |
+|---|---|---|---|
+| main | 10, 11 (and Linux) | Firefox ESR (`FIREFOX_VERSION`) | `update/release/…` |
+| Legacy | 7 SP1, 8, 8.1 | Firefox 115 ESR (`LEGACY_FIREFOX_VERSION`), the last that runs there | `update/legacy/release/…` |
+
+The Legacy edition has its own update channel, so a Windows 7 PC is never offered the
+main edition. Mozilla's 115 ESR still gets security fixes, but its end is announced by
+Mozilla; Windows Vista cannot be supported (no Gecko version since 2017 runs there).
+
+## Digital signature (Windows)
+
+`scripts/sign-win.sh` signs every `.exe`/`.dll` and the installer as **Line Inc.** when
+the repository secrets `LINEBROWSER_WIN_CERT_PFX` (the `.pfx` file, base64) and
+`LINEBROWSER_WIN_CERT_PASSWORD` are set. Windows only trusts certificates from a
+certificate authority (an OV/EV code-signing certificate for Line Inc., or the free
+[SignPath Foundation](https://signpath.org) programme for open-source projects); with a
+self-made certificate SmartScreen still shows "Unknown publisher".
 
 ## Updates
 
@@ -73,18 +105,19 @@ The repository secret `LINEBROWSER_MAR_KEY` must hold the private update key (PE
 Needs Docker, ~40 GB of disk, 8 GB of RAM (16 GB is better) and a few hours.
 
 ```sh
-v=$(. desktop/version.env; echo $FIREFOX_VERSION)
+v=$(. desktop/version.env; echo $FIREFOX_VERSION)      # Legacy: $LEGACY_FIREFOX_VERSION
 curl -LO https://archive.mozilla.org/pub/firefox/releases/$v/source/firefox-$v.source.tar.xz
-tar -xJf firefox-$v.source.tar.xz
+mkdir src && tar -xJf firefox-$v.source.tar.xz -C src --strip-components=1
 docker build -t linebrowser-build desktop/docker
-docker run --rm -v $PWD/firefox-$v:/src -v $PWD/desktop:/desktop:ro linebrowser-build \
-    sh /desktop/scripts/prepare.sh /src
-docker run --rm -v $PWD/firefox-$v:/src -v $HOME/.mozbuild:/home/builder/.mozbuild \
+docker run --rm -v $PWD/src:/src -v $PWD/desktop:/desktop:ro linebrowser-build \
+    sh /desktop/scripts/prepare.sh /src            # Legacy: prepare.sh /src legacy
+docker run --rm -v $PWD/src:/src -v $HOME/.mozbuild:/home/builder/.mozbuild \
     -v $PWD/desktop:/desktop:ro linebrowser-build sh /desktop/scripts/build.sh /src linux64
 ```
 
-Use `win64` instead of `linux64` for Windows (cross-compiled on Linux). The packages
-are in `firefox-$v/obj-linebrowser-<platform>/dist/`.
+Use `win64` instead of `linux64` for Windows (cross-compiled on Linux), and
+`legacy-win64` / `legacy-win32` for the Legacy edition. The packages are in
+`src/obj-linebrowser-<platform>/dist/`.
 
 ---
 
