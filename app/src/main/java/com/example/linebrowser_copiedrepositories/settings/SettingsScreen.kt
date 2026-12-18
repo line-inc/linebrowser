@@ -1056,6 +1056,14 @@ fun SettingsScreen(
                         Text("Copyright (C) 2026 Line Inc.", color = textPrimaryColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                     HorizontalDivider(color = dividerColor, modifier = Modifier.padding(horizontal = 16.dp))
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Rounded.Public, contentDescription = null, tint = textSecondaryColor, modifier = Modifier.size(22.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Built on Mozilla GeckoView", color = textPrimaryColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("The Gecko engine by Mozilla, Mozilla Public License 2.0", color = textSecondaryColor, fontSize = 12.sp)
+                        }
+                    }
+                    HorizontalDivider(color = dividerColor, modifier = Modifier.padding(horizontal = 16.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable(enabled = !isCheckingUpdate) {

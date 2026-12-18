@@ -1,0 +1,1 @@
+Line Browser 1.0.4: one release for Windows, Linux, Android and iOS. Settings > About shows that Line Browser is built on Mozilla GeckoView.

@@ -4,8 +4,8 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val baseVersionCode = 10001
-val baseVersionName = "1.0.0"
+val baseVersionCode = 10004
+val baseVersionName = "1.0.4"
 
 android {
     namespace = "com.example.linebrowser_copiedrepositories"
