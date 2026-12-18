@@ -49,7 +49,55 @@ export const SYNCED_PREFS = {
   "privacy.clearOnShutdown_v2.cache": "bool",
   "browser.startup.page": "int",
   "browser.tabs.closeWindowWithLastTab": "bool",
+  // Personalize (about:line)
+  "linebrowser.accent": "string",
+  "linebrowser.tabs.shape": "string",
+  "linebrowser.ui.roundness": "string",
+  "browser.newtabpage.activity-stream.newtabWallpapers.enabled": "bool",
+  "browser.newtabpage.activity-stream.newtabWallpapers.user.enabled": "bool",
+  "browser.newtabpage.activity-stream.newtabWallpapers.wallpaper": "string",
+  // Quick settings (about:line)
+  "browser.toolbars.bookmarks.visibility": "string",
+  "browser.urlbar.trimURLs": "bool",
+  "browser.urlbar.trimHttps": "bool",
+  "browser.tabs.closeTabByDblclick": "bool",
+  "browser.ctrlTab.sortByRecentlyUsed": "bool",
+  "browser.tabs.hoverPreview.enabled": "bool",
+  "browser.tabs.hoverPreview.showThumbnails": "bool",
+  "browser.tabs.unloadOnLowMemory": "bool",
+  "media.autoplay.default": "int",
+  "general.smoothScroll": "bool",
+  // "Clear data when Line closes" in the Legacy edition (Gecko 115 names)
+  "privacy.clearOnShutdown.history": "bool",
+  "privacy.clearOnShutdown.formdata": "bool",
+  "privacy.clearOnShutdown.downloads": "bool",
+  "privacy.clearOnShutdown.cookies": "bool",
+  "privacy.clearOnShutdown.cache": "bool",
+  "privacy.clearOnShutdown.sessions": "bool",
+  "privacy.clearOnShutdown.offlineApps": "bool",
 };
+// the "Page zoom" choice of about:line: a site preference, not a pref
+const ZOOM = "browser.content.full-zoom";
+
+function cps() {
+  return Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2);
+}
+
+function getZoom() {
+  return new Promise(resolve => {
+    let value = null;
+    cps().getGlobal(ZOOM, Cu.createLoadContext(), {
+      handleResult: r => { value = r.value; },
+      handleCompletion: () => resolve(typeof value == "number" ? value : null),
+    });
+  });
+}
+
+function setZoom(value) {
+  return new Promise(resolve => {
+    cps().setGlobal(ZOOM, value, Cu.createLoadContext(), { handleCompletion: () => resolve() });
+  });
+}
 const PREF_GET = { bool: "getBoolPref", int: "getIntPref", string: "getStringPref" };
 const PREF_SET = { bool: "setBoolPref", int: "setIntPref", string: "setStringPref" };
 
@@ -63,7 +111,15 @@ function server() {
 
 function deviceLabel() {
   let os = { win: "Windows", linux: "Linux", macosx: "macOS" }[lazy.AppConstants.platform] || "";
-  return os ? `LineBrowser · ${os}` : "LineBrowser";
+  // the computer's name, so two computers are told apart on lineinc.ro
+  let host = "";
+  try {
+    host = Services.dns.myHostName || "";
+  } catch (e) {}
+  if (host == "localhost" || host.length > 40) {
+    host = "";
+  }
+  return ["LineBrowser", os, host].filter(Boolean).join(" · ");
 }
 
 async function call(method, path, { token, data } = {}) {
@@ -114,8 +170,19 @@ export const LineAccount = {
     }
     Services.obs.addObserver(this, "browser-search-engine-modified");
     lazy.AddonManager.addAddonListener(this);
+    cps().addObserverForName(ZOOM, this);
     if (this._account) {
       this._schedule(15 * 1000);
+    }
+  },
+
+  /** about:line and Settings call this when they open: a browser signed out on
+   *  lineinc.ro (or after a password change) finds out at once, and the settings
+   *  are fresh. */
+  async checkNow() {
+    await this.init();
+    if (this.signedIn && Date.now() - this.lastSync > 60 * 1000) {
+      await this.sync().catch(() => {});
     }
   },
 
@@ -241,7 +308,8 @@ export const LineAccount = {
       let { getSearchService } = ChromeUtils.importESModule("resource:///modules/LineBrowser.sys.mjs");
       search = (await getSearchService()).defaultEngine?.name || "";
     } catch (e) {}
-    return { prefs, theme: theme?.id || "", search };
+    let zoom = await getZoom().catch(() => null);
+    return { prefs, theme: theme?.id || "", search, zoom };
   },
 
   async _apply(data) {
@@ -258,6 +326,9 @@ export const LineAccount = {
         if (addon && !addon.isActive) {
           await addon.enable(); // only themes installed here; others are skipped
         }
+      }
+      if (typeof data.zoom == "number" && data.zoom >= 0.3 && data.zoom <= 3 && data.zoom != (await getZoom().catch(() => null))) {
+        await setZoom(data.zoom);
       }
       if (data.search) {
         let { getSearchService } = ChromeUtils.importESModule("resource:///modules/LineBrowser.sys.mjs");
@@ -345,9 +416,9 @@ export const LineAccount = {
   },
 
   _merge(theirs, mine, keys) {
-    let out = { prefs: { ...(theirs.prefs || {}) }, theme: theirs.theme || "", search: theirs.search || "" };
+    let out = { prefs: { ...(theirs.prefs || {}) }, theme: theirs.theme || "", search: theirs.search || "", zoom: theirs.zoom ?? null };
     for (let key of keys) {
-      if (key == "theme" || key == "search") {
+      if (key == "theme" || key == "search" || key == "zoom") {
         out[key] = mine[key];
       } else if (key in mine.prefs) {
         out.prefs[key] = mine.prefs[key];
@@ -395,6 +466,18 @@ export const LineAccount = {
     }
   },
 
+  // nsIContentPrefObserver: the default page zoom changed here (group null = global)
+  onContentPrefSet(group, name) {
+    if (name == ZOOM && !group) {
+      this._localChange("zoom");
+    }
+  },
+  onContentPrefRemoved(group, name) {
+    if (name == ZOOM && !group) {
+      this._localChange("zoom");
+    }
+  },
+
   // AddonManager listener: another theme was turned on here
   onEnabled(addon) {
     if (addon.type == "theme") {
@@ -402,7 +485,7 @@ export const LineAccount = {
     }
   },
 
-  QueryInterface: ChromeUtils.generateQI(["nsIObserver"]),
+  QueryInterface: ChromeUtils.generateQI(["nsIObserver", "nsIContentPrefObserver"]),
 };
 
 ChromeUtils.defineESModuleGetters(lazy, {

@@ -2,6 +2,12 @@
 
 Built on the **Gecko engine by Mozilla**: Mozilla Gecko on Windows and Linux (the Extended Support Release, which gets Mozilla's security fixes) and **Mozilla GeckoView** on Android. On iPhone and iPad, Line Browser uses Apple WebKit, which Apple requires on iOS.
 
+### New in 1.0.5
+- **Line account sync now covers everything in about:line**: accent colour, tab shape, corners, page zoom, the new tab wallpaper and the quick settings follow you to your other computers, together with the theme, search engine, layout and privacy settings.
+- A browser signed out on lineinc.ro (or after a password change) notices it as soon as you open about:line or Settings.
+- The devices list on lineinc.ro shows each computer's name, so two computers are easy to tell apart.
+- Fixed: Line Browser 1.0.4 could offer itself as an update.
+
 ### Download
 | | |
 |---|---|

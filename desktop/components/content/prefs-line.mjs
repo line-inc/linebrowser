@@ -38,6 +38,7 @@ class LineAccountCard extends HTMLElement {
     this._observer = { observe: () => this.render() };
     Services.obs.addObserver(this._observer, "linebrowser-account-changed");
     LineAccount.init().catch(() => {}).finally(() => this.render());
+    LineAccount.checkNow();
     this.render();
   }
 
