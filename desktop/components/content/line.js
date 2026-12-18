@@ -356,7 +356,7 @@ $("burn").addEventListener("click", async () => {
 
 // Line account: sign in on lineinc.ro, then Line settings sync (LineAccount.sys.mjs)
 const { LineAccount } = ChromeUtils.importESModule("resource:///modules/LineAccount.sys.mjs");
-LineAccount.init();
+LineAccount.checkNow();
 function button(text, onclick) {
   let b = document.createElement("button");
   b.className = "action";
