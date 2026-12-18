@@ -1,0 +1,54 @@
+#!/bin/sh
+# Line Browser - build and package one platform inside a prepared source tree.
+#   desktop/scripts/build.sh SOURCE_DIR linux64|win64 [JOBS]
+# Output: SOURCE_DIR/obj-linebrowser-<platform>/dist/ (linebrowser-*.tar.xz, or .zip + .installer.exe)
+set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
+SRC=$(cd "$1" && pwd) PLATFORM=$2 JOBS=${3:-$(nproc)}
+[ -e "$SRC/.linebrowser-prepared" ] || { echo "run prepare.sh on $SRC first" >&2; exit 1; }
+cd "$SRC"
+export MOZCONFIG="$SRC/linebrowser-mozconfigs/$PLATFORM"
+export MOZ_PARALLEL_BUILD=$JOBS
+export MOZBUILD_STATE_PATH=${MOZBUILD_STATE_PATH:-$HOME/.mozbuild}
+export MOZ_NOSPAM=1
+# Legacy edition (Gecko 115): Mozilla built it with Rust 1.69 (newer Rust breaks old
+# crates), and its toolchain download needs the source in a git repository.
+if [ "$(cut -d. -f1 browser/config/version.txt)" -lt 120 ]; then
+    if [ -z "${RUSTC:-}" ]; then
+        rustup toolchain install 1.69.0 --profile minimal \
+            --target i686-pc-windows-msvc --target x86_64-pc-windows-msvc
+        T=$(rustup +1.69.0 which rustc); T=${T%/rustc}
+        export PATH="$T:$PATH" RUSTC=$T/rustc CARGO=$T/cargo RUSTDOC=$T/rustdoc
+    fi
+    git config --global --add safe.directory "$SRC"
+    if [ ! -d .git ]; then
+        git init -q && echo "/obj-*/" >> .git/info/exclude
+        git add -A && git -c user.name=build -c user.email=build@localhost commit -q -m "Gecko source"
+        git remote add origin https://hg.mozilla.org/releases/mozilla-esr115
+    fi
+fi
+./mach --no-interactive configure
+./mach --no-interactive build -j"$JOBS"
+# Windows: sign the programs as Line Inc. before they are packaged, when a
+# certificate is given (LINEBROWSER_SIGN_PFX, see sign-win.sh)
+SIGN=; [ "$PLATFORM" != linux64 ] && [ -n "${LINEBROWSER_SIGN_PFX:-}" ] && SIGN=$HERE/sign-win.sh
+if [ -n "$SIGN" ]; then
+    find "obj-linebrowser-$PLATFORM/dist/bin" -type f \( -name '*.exe' -o -name '*.dll' \) -exec sh "$SIGN" {} +
+fi
+# (for Windows this also makes the installer: dist/linebrowser-*.installer.exe)
+./mach --no-interactive package
+if [ -n "$SIGN" ]; then
+    sh "$SIGN" "obj-linebrowser-$PLATFORM"/dist/linebrowser-*.installer.exe
+fi
+# The Linux build also gives the tools that make signed updates (make-update.sh)
+if [ "$PLATFORM" = linux64 ]; then
+    D="obj-linebrowser-$PLATFORM/dist"; T="$D/update-tools"
+    rm -rf "$T"; mkdir -p "$T/lib"
+    cp "$D/host/bin/mar" "$D/bin/signmar" tools/update-packaging/make_full_update.sh \
+       tools/update-packaging/common.sh "$T/"
+    for l in nss3 nssutil3 nspr4 plc4 plds4 smime3 ssl3 softokn3 freebl3 freeblpriv3 mozsqlite3; do
+        cp "$D/bin/lib$l.so" "$T/lib/"
+    done
+    tar -C "$D" -cJf "$D/linebrowser-update-tools.tar.xz" update-tools
+fi
+ls -la "obj-linebrowser-$PLATFORM/dist/"

@@ -1,0 +1,55 @@
+# GitHub Pages: https://line-inc.github.io/linebrowser/
+#  - /               download page (pages/index.html)
+#  - /update/...     update feed of Line Browser for Windows and Linux
+#                    (desktop/update: <channel>/<OS_ABI>/update.xml, legacy/... for Windows 7/8.1)
+#  - /install.sh     Linux installer: curl -fsSL https://line-inc.github.io/linebrowser/install.sh | sh
+name: Pages
+
+on:
+  # also started by the Desktop workflow after it commits a new feed
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["pages/**", "desktop/update/**", "desktop/install.sh", "logo.png", ".github/workflows/pages.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Site
+        run: |
+          mkdir _site
+          cp -r pages/. _site/
+          cp logo.png _site/
+          cp -r desktop/update _site/update
+          cp desktop/install.sh _site/install.sh
+          touch _site/.nojekyll
+          find _site -type f | sort
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  # a separate job, as in GitHub's own example: deploying in the same job right
+  # after the upload sometimes found no artifact yet
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

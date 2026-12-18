@@ -1,0 +1,10 @@
+# Line Browser Legacy edition for Windows 7, 8 and 8.1 (win32), Gecko 115 ESR
+# (prepare.sh SRC legacy). Cross-compiled like win64.
+. "$topsrcdir/linebrowser-mozconfigs/common"
+ac_add_options --target=i686-pc-windows-msvc
+ac_add_options --disable-default-browser-agent
+ac_add_options --disable-maintenance-service
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-linebrowser-legacy-win32
+# its own update channel: never offered (or accepting) a main-edition update
+export MAR_CHANNEL_ID=linebrowser-legacy
+export ACCEPTED_MAR_CHANNEL_IDS=linebrowser-legacy

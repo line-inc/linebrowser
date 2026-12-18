@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- about:line - Line Browser hub (Line Inc.) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: data:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>Line Browser</title>
+  <link rel="icon" href="chrome://branding/content/about-logo.svg">
+  <link rel="stylesheet" href="chrome://browser/content/linebrowser/setup.css">
+  <style>
+    .pick-row { display: flex; align-items: center; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--line, #243028); }
+    .pick-row:first-of-type { border-top: 0; }
+    .pick-row small { display: block; opacity: .7; font-size: .85em; }
+    .swatches { display: flex; flex-wrap: wrap; gap: .6rem; padding: 0 0 .8rem; }
+    .swatch { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; outline-offset: 2px; }
+    .swatch[aria-checked="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--swatch); }
+    .segmented { display: flex; border: 1px solid #2c3a30; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+    .segmented button { background: transparent; color: inherit; border: 0; padding: .45rem .8rem; font: inherit; cursor: pointer; }
+    .segmented button + button { border-inline-start: 1px solid #2c3a30; }
+    .segmented button[aria-checked="true"] { background: var(--line-accent-strong, #1e7d32); color: #fff; }
+    .mascot-button { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 16px; }
+    .mascot-button:focus-visible { outline: 2px solid var(--green, #39c653); outline-offset: 4px; }
+    .mascot.wiggle { animation: wiggle .4s ease-in-out; }
+    @keyframes wiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(5deg); } }
+    @media (prefers-reduced-motion: reduce) { .mascot.wiggle { animation: none; } }
+    .dash-note { text-align: center; opacity: .7; font-size: .9em; margin: 0; }
+  </style>
+  <script src="chrome://browser/content/linebrowser/line.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <div class="logo"><button id="dash-button" class="mascot-button" type="button" aria-label="Dash, the Line mascot"><img id="dash" class="mascot" src="chrome://browser/content/linebrowser/dash/dash-hello.svg" alt="" width="176" height="152"></button></div>
+    <p class="dash-note" id="dash-note" hidden></p>
+    <h1>Line Browser</h1>
+    <p class="subtitle" id="version"></p>
+
+    <section class="body">
+      <div class="card" id="personalize">
+        <h2>Personalize</h2>
+        <div class="pick-row"><span class="grow">Accent colour<small>Tabs, address bar, buttons and Settings</small></span></div>
+        <div class="swatches" id="accents" role="radiogroup" aria-label="Accent colour"></div>
+        <div class="pick-row"><span class="grow">Tab shape</span><div class="segmented" id="tab-shape" role="radiogroup" aria-label="Tab shape"></div></div>
+        <div class="pick-row"><span class="grow">Corners<small>Buttons and the address bar</small></span><div class="segmented" id="roundness" role="radiogroup" aria-label="Corners"></div></div>
+        <div class="pick-row"><span class="grow">Theme</span><div class="segmented" id="theme" role="radiogroup" aria-label="Theme"></div></div>
+        <div class="pick-row"><span class="grow">Page zoom<small>Default size of every website</small></span><div class="segmented" id="zoom" role="radiogroup" aria-label="Page zoom"></div></div>
+        <div class="pick-row"><span class="grow">New tab wallpaper<small>LineOS wallpapers are in the new tab's pencil menu</small></span><button class="action" id="wallpapers" type="button">Choose…</button></div>
+      </div>
+
+      <div class="card">
+        <h2>Quick settings</h2>
+        <div id="toggles"></div>
+      </div>
+
+      <div class="card">
+        <h2>Tabs and browsing</h2>
+        <div id="toggles-browsing"></div>
+      </div>
+
+      <div class="card" id="account">
+        <h2>Line account</h2>
+        <p class="status" id="account-info"></p>
+        <div class="inline" id="account-actions"></div>
+      </div>
+
+      <div class="card">
+        <h2>Line Tools <span class="tag">toolbar button ▣</span></h2>
+        <div class="feature"><span class="icon">📋</span><div><b>Universal Copy</b><span>Copy text and use right-click on sites that block it. Turn it on per site from the Line Tools button.</span></div></div>
+        <div class="feature" style="margin-top:.7rem"><span class="icon">🚫</span><div><b>AI Overview Blocker</b><span>Hides AI answers on Google, Bing and DuckDuckGo. On by default.</span></div></div>
+        <div class="feature" style="margin-top:.7rem"><span class="icon">⏩</span><div><b>Video speed</b><span>On any video: S slower, D faster, R reset (when not typing).</span></div></div>
+        <div class="feature" style="margin-top:.7rem"><span class="icon">🌗</span><div><b>Dark pages</b><span>Make any website dark, per site.</span></div></div>
+        <div class="feature" style="margin-top:.7rem"><span class="icon">🧼</span><div><b>Clean links</b><span>Right-click a link → "Copy clean link" removes trackers like utm_ and fbclid.</span></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Actions</h2>
+        <div class="inline">
+          <button class="action" id="setup" type="button">Run Line setup again</button>
+          <button class="action" id="updates" type="button">Check for updates</button>
+          <button class="action" id="burn" type="button" style="color:var(--danger)">🔥 Burn Data</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>About</h2>
+        <div class="inline" style="flex-wrap:wrap">
+          <a class="action" href="https://github.com/line-inc/linebrowser/blob/main/PRIVACY.md">Privacy Policy</a>
+          <a class="action" href="https://github.com/line-inc/linebrowser/blob/main/TERMS.md">Terms of Use</a>
+          <a class="action" href="https://github.com/line-inc/linebrowser">Source code</a>
+          <a class="action" href="https://github.com/line-inc/linebrowser/issues">Report a problem</a>
+          <a class="action" href="https://discord.gg/w4F7QAuHBf">Discord</a>
+          <a class="action" href="https://lineinc.ro/">lineinc.ro</a>
+        </div>
+        <p class="status">Line Browser is made by Line Inc. on the Gecko engine by Mozilla, under the Mozilla Public License 2.0. Firefox is a trademark of the Mozilla Foundation; Line Browser is not made or endorsed by Mozilla.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

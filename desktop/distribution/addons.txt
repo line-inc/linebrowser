@@ -1,0 +1,4 @@
+# Add-ons pre-installed in every new Line Browser profile (from addons.mozilla.org,
+# signed by Mozilla). One per line: <add-on ID> <AMO slug>
+# Line Shield - blocks ads, trackers and malware sites
+uBlock0@raymondhill.net ublock-origin

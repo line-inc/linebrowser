@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header><img src="icons/line.svg" alt=""><b>Line Tools</b><span id="host"></span></header>
+  <label class="row"><span><b>Universal Copy</b><small>Copy &amp; right-click on this site</small></span><input type="checkbox" class="switch" id="copy"></label>
+  <label class="row"><span><b>Dark page</b><small>Make this site dark</small></span><input type="checkbox" class="switch" id="dark"></label>
+  <label class="row"><span><b>AI Overview Blocker</b><small>Google, Bing, DuckDuckGo, Brave</small></span><input type="checkbox" class="switch" id="ai"></label>
+  <label class="row"><span><b>Video speed keys</b><small>S slower · D faster · R reset</small></span><input type="checkbox" class="switch" id="video"></label>
+  <button id="burn" type="button">🔥 Burn Data</button>
+  <p id="confirm" hidden>Delete history, cookies, site data and cache, and close every tab? <button id="yes" type="button">Burn</button> <button id="no" type="button">Cancel</button></p>
+  <footer>All Line features: type <b>about:line</b> in the address bar</footer>
+</body>
+</html>

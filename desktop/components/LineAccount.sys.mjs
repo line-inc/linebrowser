@@ -1,0 +1,411 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/**
+ * Line account in Line Browser (Line Inc., https://lineinc.ro).
+ *
+ * Sign-in: the browser asks lineinc.ro for a code (/api/device/start), opens
+ * lineinc.ro/link.html with it, and waits until the user approves it there
+ * (/api/device/poll). The browser never sees the password; it gets a token that
+ * can be signed out from the account page, and that stops working when the
+ * password changes.
+ *
+ * Sync: a small set of Line settings (SYNCED_PREFS, the theme, the default
+ * search engine) is kept in one document on lineinc.ro (/api/sync). Bookmarks,
+ * passwords and history are never sent: that is what a Mozilla account is for.
+ * Writes carry the version they are based on; if another computer wrote first
+ * the server answers 409, the two are merged (settings changed here win) and the
+ * write is retried.
+ */
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
+});
+
+const PREF_SERVER = "linebrowser.account.server";
+const PREF_SYNC_VERSION = "linebrowser.account.syncVersion";
+const FILE_NAME = "line-account.json";
+const TOPIC = "linebrowser-account-changed";
+const SYNC_DELAY_MS = 10 * 1000;            // after a setting changes
+const SYNC_INTERVAL_MS = 30 * 60 * 1000;    // and every 30 minutes
+
+// Settings that follow the account. Proxy and Tor stay per computer on purpose.
+export const SYNCED_PREFS = {
+  "sidebar.revamp": "bool",
+  "sidebar.verticalTabs": "bool",
+  "browser.uidensity": "int",
+  "browser.contentblocking.category": "string",
+  "dom.security.https_only_mode": "bool",
+  "dom.security.https_only_mode_pbm": "bool",
+  "privacy.globalprivacycontrol.enabled": "bool",
+  "cookiebanners.service.mode": "int",
+  "cookiebanners.service.mode.privateBrowsing": "int",
+  "privacy.sanitize.sanitizeOnShutdown": "bool",
+  "privacy.clearOnShutdown_v2.historyFormDataAndDownloads": "bool",
+  "privacy.clearOnShutdown_v2.cookiesAndStorage": "bool",
+  "privacy.clearOnShutdown_v2.cache": "bool",
+  "browser.startup.page": "int",
+  "browser.tabs.closeWindowWithLastTab": "bool",
+};
+const PREF_GET = { bool: "getBoolPref", int: "getIntPref", string: "getStringPref" };
+const PREF_SET = { bool: "setBoolPref", int: "setIntPref", string: "setStringPref" };
+
+function log(msg) {
+  console.info("Line account: " + msg);
+}
+
+function server() {
+  return Services.prefs.getStringPref(PREF_SERVER, "https://lineinc.ro").replace(/\/$/, "");
+}
+
+function deviceLabel() {
+  let os = { win: "Windows", linux: "Linux", macosx: "macOS" }[lazy.AppConstants.platform] || "";
+  return os ? `LineBrowser · ${os}` : "LineBrowser";
+}
+
+async function call(method, path, { token, data } = {}) {
+  let headers = { accept: "application/json" };
+  if (data) headers["content-type"] = "application/json";
+  if (token) headers.authorization = "Bearer " + token;
+  let res = await fetch(`${server()}/api/${path}`, {
+    method,
+    headers,
+    body: data ? JSON.stringify(data) : undefined,
+    credentials: "omit",
+    cache: "no-store",
+  });
+  let out = await res.json().catch(() => ({}));
+  return { status: res.status, ok: res.ok, body: out };
+}
+
+export const LineAccount = {
+  _account: null,      // { email, name, token } once signed in
+  _loaded: false,
+  _pending: null,      // sign-in in progress: { userCode, url, expires, cancelled }
+  _dirty: new Set(),   // synced settings changed here since the last sync
+  _applying: false,
+  _timer: null,
+  _syncing: null,
+  lastError: "",
+  lastSync: 0,
+
+  get file() {
+    return PathUtils.join(PathUtils.profileDir, FILE_NAME);
+  },
+
+  /** Called once after the first window opens. */
+  async init() {
+    if (this._loaded) {
+      return;
+    }
+    this._loaded = true;
+    try {
+      if (await IOUtils.exists(this.file)) {
+        this._account = await IOUtils.readJSON(this.file);
+      }
+    } catch (e) {
+      console.error("Line account: cannot read " + FILE_NAME, e);
+    }
+    for (let pref of Object.keys(SYNCED_PREFS)) {
+      Services.prefs.addObserver(pref, this);
+    }
+    Services.obs.addObserver(this, "browser-search-engine-modified");
+    lazy.AddonManager.addAddonListener(this);
+    if (this._account) {
+      this._schedule(15 * 1000);
+    }
+  },
+
+  get signedIn() {
+    return Boolean(this._account?.token);
+  },
+
+  get account() {
+    return this._account ? { email: this._account.email, name: this._account.name } : null;
+  },
+
+  get pending() {
+    return this._pending && !this._pending.cancelled ? { ...this._pending } : null;
+  },
+
+  _changed() {
+    Services.obs.notifyObservers(null, TOPIC);
+  },
+
+  async _save(account) {
+    this._account = account;
+    if (!account) {
+      await IOUtils.remove(this.file, { ignoreAbsent: true });
+      return;
+    }
+    await IOUtils.writeJSON(this.file, account, { tmpPath: this.file + ".tmp" });
+    if (lazy.AppConstants.platform != "win") {
+      await IOUtils.setPermissions(this.file, 0o600);
+    }
+  },
+
+  /**
+   * Starts signing in: returns the code to show, opens lineinc.ro/link.html in a
+   * new tab and waits (in the background) for the user to approve it there.
+   */
+  async startSignIn(win) {
+    this.cancelSignIn();
+    let r = await call("POST", "device/start", { data: { label: deviceLabel() } });
+    if (!r.ok) {
+      throw new Error(r.body.error || "HTTP " + r.status);
+    }
+    let p = {
+      userCode: r.body.user_code,
+      url: r.body.verification_uri_complete,
+      expires: Date.now() + r.body.expires_in * 1000,
+      cancelled: false,
+    };
+    this._pending = p;
+    this._changed();
+    win?.openTrustedLinkIn(p.url, "tab");
+    this._poll(p, r.body.device_code, Math.max(3, r.body.interval || 5) * 1000);
+    return { ...p };
+  },
+
+  cancelSignIn() {
+    if (this._pending) {
+      this._pending.cancelled = true;
+      this._pending = null;
+      this._changed();
+    }
+  },
+
+  async _poll(p, deviceCode, interval) {
+    while (!p.cancelled && Date.now() < p.expires) {
+      await new Promise(resolve => lazy.setTimeoutOnce(resolve, interval));
+      if (p.cancelled) {
+        return;
+      }
+      let r;
+      try {
+        r = await call("POST", "device/poll", { data: { device_code: deviceCode } });
+      } catch (e) {
+        continue; // offline for a moment: keep waiting
+      }
+      if (r.status == 202) {
+        continue;
+      }
+      this._pending = null;
+      if (r.ok && r.body.token) {
+        await this._save({ email: r.body.user.email, name: r.body.user.name, token: r.body.token });
+        Services.prefs.clearUserPref(PREF_SYNC_VERSION);
+        this.lastError = "";
+        log("signed in as " + r.body.user.email);
+        this._changed();
+        // the account's settings come to this computer (or this computer's go up, if the account has none)
+        this.sync({ firstSync: true }).catch(e => console.error(e));
+      } else {
+        this.lastError = r.body.error == "denied" ? "denied" : "expired";
+        this._changed();
+      }
+      return;
+    }
+    if (!p.cancelled) {
+      this._pending = null;
+      this.lastError = "expired";
+      this._changed();
+    }
+  },
+
+  async signOut() {
+    let token = this._account?.token;
+    await this._save(null);
+    Services.prefs.clearUserPref(PREF_SYNC_VERSION);
+    this._dirty.clear();
+    this._changed();
+    if (token) {
+      call("POST", "logout", { token }).catch(() => {}); // the token stops working on the server too
+    }
+  },
+
+  // ---------------------------------------------------------------- sync
+
+  async _collect() {
+    let prefs = {};
+    for (let [name, type] of Object.entries(SYNCED_PREFS)) {
+      if (Services.prefs.getPrefType(name) != Services.prefs.PREF_INVALID) {
+        prefs[name] = Services.prefs[PREF_GET[type]](name);
+      }
+    }
+    let theme = (await lazy.AddonManager.getAddonsByTypes(["theme"])).find(a => a.isActive);
+    let search = "";
+    try {
+      let { getSearchService } = ChromeUtils.importESModule("resource:///modules/LineBrowser.sys.mjs");
+      search = (await getSearchService()).defaultEngine?.name || "";
+    } catch (e) {}
+    return { prefs, theme: theme?.id || "", search };
+  },
+
+  async _apply(data) {
+    this._applying = true;
+    try {
+      for (let [name, value] of Object.entries(data.prefs || {})) {
+        let type = SYNCED_PREFS[name];
+        if (type && typeof value == { bool: "boolean", int: "number", string: "string" }[type]) {
+          Services.prefs[PREF_SET[type]](name, value);
+        }
+      }
+      if (data.theme) {
+        let addon = await lazy.AddonManager.getAddonByID(data.theme);
+        if (addon && !addon.isActive) {
+          await addon.enable(); // only themes installed here; others are skipped
+        }
+      }
+      if (data.search) {
+        let { getSearchService } = ChromeUtils.importESModule("resource:///modules/LineBrowser.sys.mjs");
+        let search = await getSearchService();
+        let engine = search.getEngineByName(data.search);
+        if (engine && search.defaultEngine?.name != data.search) {
+          await search.setDefault(engine, search.CHANGE_REASON?.UNKNOWN ?? 0);
+        }
+      }
+    } finally {
+      this._applying = false;
+    }
+  },
+
+  /** Brings this computer and the account in line. Safe to call any time. */
+  sync(options = {}) {
+    if (!this._syncing) {
+      this._syncing = this._sync(options).finally(() => {
+        this._syncing = null;
+        this._schedule(SYNC_INTERVAL_MS);
+      });
+    }
+    return this._syncing;
+  },
+
+  async _sync({ firstSync = false } = {}) {
+    if (!this.signedIn) {
+      return;
+    }
+    let token = this._account.token;
+    let known = Services.prefs.getIntPref(PREF_SYNC_VERSION, 0);
+    let remote = await call("GET", "sync", { token });
+    if (remote.status == 401) {
+      // signed out on lineinc.ro (or the password changed)
+      log("the account signed this browser out");
+      await this._save(null);
+      this.lastError = "signed_out";
+      this._changed();
+      return;
+    }
+    if (!remote.ok) {
+      throw new Error("sync: HTTP " + remote.status);
+    }
+    let { version, data } = remote.body;
+    if (data && (version > known || firstSync)) {
+      // newer settings from another computer; ours that changed meanwhile win
+      let mine = await this._collect();
+      let changed = [...this._dirty];
+      await this._apply(data);
+      for (let key of changed) {
+        this._dirty.add(key);
+      }
+      if (!changed.length) {
+        Services.prefs.setIntPref(PREF_SYNC_VERSION, version);
+        this._done();
+        return;
+      }
+      data = this._merge(data, mine, changed);
+    } else {
+      data = null;
+    }
+    if (!this._dirty.size && version) {
+      Services.prefs.setIntPref(PREF_SYNC_VERSION, version);
+      this._done();
+      return;
+    }
+    // upload: everything (first time) or the merge
+    let doc = data || (await this._collect());
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let put = await call("PUT", "sync", { token, data: { base_version: version, data: doc } });
+      if (put.ok) {
+        Services.prefs.setIntPref(PREF_SYNC_VERSION, put.body.version);
+        this._dirty.clear();
+        this._done();
+        return;
+      }
+      if (put.status != 409) {
+        throw new Error("sync: HTTP " + put.status);
+      }
+      // someone else wrote first: take theirs, keep ours on top, try again
+      version = put.body.version;
+      doc = this._merge(put.body.data, await this._collect(), [...this._dirty]);
+    }
+    throw new Error("sync: too many conflicts");
+  },
+
+  _merge(theirs, mine, keys) {
+    let out = { prefs: { ...(theirs.prefs || {}) }, theme: theirs.theme || "", search: theirs.search || "" };
+    for (let key of keys) {
+      if (key == "theme" || key == "search") {
+        out[key] = mine[key];
+      } else if (key in mine.prefs) {
+        out.prefs[key] = mine.prefs[key];
+      }
+    }
+    return out;
+  },
+
+  _done() {
+    this.lastSync = Date.now();
+    this.lastError = "";
+    this._changed();
+  },
+
+  _schedule(ms) {
+    if (!this.signedIn) {
+      return;
+    }
+    if (!this._timer) {
+      this._timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+    }
+    this._timer.cancel();
+    this._timer.initWithCallback(() => {
+      this.sync().catch(e => {
+        this.lastError = "offline";
+        console.error(e);
+      });
+    }, ms, Ci.nsITimer.TYPE_ONE_SHOT);
+  },
+
+  _localChange(key) {
+    if (this._applying || !this.signedIn) {
+      return;
+    }
+    this._dirty.add(key);
+    this._schedule(SYNC_DELAY_MS);
+  },
+
+  // nsIObserver: a synced pref, or the default search engine, changed here
+  observe(subject, topic, data) {
+    if (topic == "nsPref:changed") {
+      this._localChange(data);
+    } else if (topic == "browser-search-engine-modified" && data == "engine-default") {
+      this._localChange("search");
+    }
+  },
+
+  // AddonManager listener: another theme was turned on here
+  onEnabled(addon) {
+    if (addon.type == "theme") {
+      this._localChange("theme");
+    }
+  },
+
+  QueryInterface: ChromeUtils.generateQI(["nsIObserver"]),
+};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
+});
+lazy.setTimeoutOnce = (fn, ms) => lazy.setTimeout(fn, ms);

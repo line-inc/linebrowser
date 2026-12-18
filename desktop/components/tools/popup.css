@@ -1,0 +1,23 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+:root { color-scheme: dark; font: 14px Inter, "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; width: 300px; background: #0b0d0c; color: #f0faf2; padding: 12px; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+header img { width: 22px; height: 22px; }
+header span { margin-inline-start: auto; color: #a9bcad; font-size: 12px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid #243028; cursor: pointer; }
+.row span { flex: 1; }
+.row small { display: block; color: #a9bcad; font-size: 12px; }
+.switch { appearance: none; width: 38px; height: 22px; border-radius: 99px; background: #33403a; position: relative; margin: 0; cursor: pointer; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #e4ece6; transition: left .15s; }
+.switch:checked { background: #1e7d32; }
+.switch:checked::after { left: 19px; background: #fff; }
+.switch:disabled { opacity: .4; }
+.switch:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #5ee07a; outline-offset: 2px; }
+#burn { width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid #5a2323; background: #2a1212; color: #ff8a8a; font: inherit; font-weight: 600; cursor: pointer; }
+#confirm { color: #ffb3b3; font-size: 13px; }
+#confirm button { font: inherit; border-radius: 8px; border: 1px solid #243028; background: #151a16; color: inherit; padding: 4px 10px; cursor: pointer; }
+#yes { background: #7a1d1d !important; }
+footer { margin-top: 10px; text-align: center; }
+footer { color: #a9bcad; font-size: 12px; } footer b { color: #5ee07a; }
