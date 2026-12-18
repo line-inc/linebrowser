@@ -19,6 +19,9 @@ pref("startup.homepage_override_url", "");
 pref("startup.homepage_welcome_url", "");
 pref("startup.homepage_welcome_url.additional", "");
 pref("devtools.selfxss.count", 5);
+// "Learn more" and Help links open Line Browser's help page, not Mozilla's
+// (the topic name becomes the #anchor on the page)
+pref("app.support.baseURL", "https://lineinc.ro/help.html#");
 // Feedback goes to Line Browser's GitHub issues
 pref("app.feedback.baseURL", "https://github.com/line-inc/linebrowser/issues");
 
@@ -159,3 +162,7 @@ pref("cookiebanners.service.mode", 1);
 pref("cookiebanners.service.mode.privateBrowsing", 1);
 // Line Tools button stays visible in the toolbar
 pref("extensions.unifiedExtensions.enabled", true);
+// Personalization in about:line (applied by LineBrowser.sys.mjs)
+pref("linebrowser.accent", "green");
+pref("linebrowser.tabs.shape", "rounded");
+pref("linebrowser.ui.roundness", "normal");

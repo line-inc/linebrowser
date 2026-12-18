@@ -516,6 +516,14 @@ async function show(i) {
   prefs.setIntPref(PREF_STEP, i);
   current = await STEPS[i]();
   $("step-pill").textContent = T.step(i + 1, STEPS.length);
+  let pose = i == 0 ? "hello" : current.last ? "happy" : "laptop";
+  let dash = $("dash");
+  if (!dash.src.endsWith(`dash-${pose}.svg`)) {
+    dash.src = `chrome://browser/content/linebrowser/dash/dash-${pose}.svg`;
+    dash.classList.remove("pop");
+    void dash.offsetWidth; // restart the animation
+    dash.classList.add("pop");
+  }
   $("title").textContent = current.title;
   $("subtitle").replaceChildren(current.sub);
   $("body").replaceChildren(...[current.body].flat());

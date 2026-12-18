@@ -11,18 +11,53 @@
   <title>Line Browser</title>
   <link rel="icon" href="chrome://branding/content/about-logo.svg">
   <link rel="stylesheet" href="chrome://browser/content/linebrowser/setup.css">
+  <style>
+    .pick-row { display: flex; align-items: center; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--line, #243028); }
+    .pick-row:first-of-type { border-top: 0; }
+    .pick-row small { display: block; opacity: .7; font-size: .85em; }
+    .swatches { display: flex; flex-wrap: wrap; gap: .6rem; padding: 0 0 .8rem; }
+    .swatch { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; outline-offset: 2px; }
+    .swatch[aria-checked="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--swatch); }
+    .segmented { display: flex; border: 1px solid #2c3a30; border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+    .segmented button { background: transparent; color: inherit; border: 0; padding: .45rem .8rem; font: inherit; cursor: pointer; }
+    .segmented button + button { border-inline-start: 1px solid #2c3a30; }
+    .segmented button[aria-checked="true"] { background: var(--line-accent-strong, #1e7d32); color: #fff; }
+    .mascot-button { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 16px; }
+    .mascot-button:focus-visible { outline: 2px solid var(--green, #39c653); outline-offset: 4px; }
+    .mascot.wiggle { animation: wiggle .4s ease-in-out; }
+    @keyframes wiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(5deg); } }
+    @media (prefers-reduced-motion: reduce) { .mascot.wiggle { animation: none; } }
+    .dash-note { text-align: center; opacity: .7; font-size: .9em; margin: 0; }
+  </style>
   <script src="chrome://browser/content/linebrowser/line.js" type="module"></script>
 </head>
 <body>
   <main>
-    <div class="logo" aria-hidden="true"><div class="square"><div class="dash"></div></div></div>
+    <div class="logo"><button id="dash-button" class="mascot-button" type="button" aria-label="Dash, the Line mascot"><img id="dash" class="mascot" src="chrome://browser/content/linebrowser/dash/dash-hello.svg" alt="" width="176" height="152"></button></div>
+    <p class="dash-note" id="dash-note" hidden></p>
     <h1>Line Browser</h1>
     <p class="subtitle" id="version"></p>
 
     <section class="body">
+      <div class="card" id="personalize">
+        <h2>Personalize</h2>
+        <div class="pick-row"><span class="grow">Accent colour<small>Tabs, address bar, buttons and Settings</small></span></div>
+        <div class="swatches" id="accents" role="radiogroup" aria-label="Accent colour"></div>
+        <div class="pick-row"><span class="grow">Tab shape</span><div class="segmented" id="tab-shape" role="radiogroup" aria-label="Tab shape"></div></div>
+        <div class="pick-row"><span class="grow">Corners<small>Buttons and the address bar</small></span><div class="segmented" id="roundness" role="radiogroup" aria-label="Corners"></div></div>
+        <div class="pick-row"><span class="grow">Theme</span><div class="segmented" id="theme" role="radiogroup" aria-label="Theme"></div></div>
+        <div class="pick-row"><span class="grow">Page zoom<small>Default size of every website</small></span><div class="segmented" id="zoom" role="radiogroup" aria-label="Page zoom"></div></div>
+        <div class="pick-row"><span class="grow">New tab wallpaper<small>LineOS wallpapers are in the new tab's pencil menu</small></span><button class="action" id="wallpapers" type="button">Choose…</button></div>
+      </div>
+
       <div class="card">
         <h2>Quick settings</h2>
         <div id="toggles"></div>
+      </div>
+
+      <div class="card">
+        <h2>Tabs and browsing</h2>
+        <div id="toggles-browsing"></div>
       </div>
 
       <div class="card" id="account">

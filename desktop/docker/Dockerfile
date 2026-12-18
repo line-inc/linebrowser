@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # i386 libc: the Windows build runs Microsoft's midl.exe through Wine, which needs it
 RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl git python3 python3-venv python3-pip unzip zip xz-utils zstd \
-        patch file make m4 librsvg2-bin imagemagick bzip2 tar msitools libnss3-tools openssl osslsigncode \
+        patch file make m4 librsvg2-bin imagemagick bzip2 tar msitools libnss3-tools openssl osslsigncode p7zip-full \
         libc6:i386 libgcc-s1:i386 \
     && rm -rf /var/lib/apt/lists/*
 # a normal user with the same uid as the person/runner who mounts the source

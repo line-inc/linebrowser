@@ -11,6 +11,22 @@ export MOZCONFIG="$SRC/linebrowser-mozconfigs/$PLATFORM"
 export MOZ_PARALLEL_BUILD=$JOBS
 export MOZBUILD_STATE_PATH=${MOZBUILD_STATE_PATH:-$HOME/.mozbuild}
 export MOZ_NOSPAM=1
+# Legacy edition (Gecko 115): Mozilla built it with Rust 1.69 (newer Rust breaks old
+# crates), and its toolchain download needs the source in a git repository.
+if [ "$(cut -d. -f1 browser/config/version.txt)" -lt 120 ]; then
+    if [ -z "${RUSTC:-}" ]; then
+        rustup toolchain install 1.69.0 --profile minimal \
+            --target i686-pc-windows-msvc --target x86_64-pc-windows-msvc
+        T=$(rustup +1.69.0 which rustc); T=${T%/rustc}
+        export PATH="$T:$PATH" RUSTC=$T/rustc CARGO=$T/cargo RUSTDOC=$T/rustdoc
+    fi
+    git config --global --add safe.directory "$SRC"
+    if [ ! -d .git ]; then
+        git init -q && echo "/obj-*/" >> .git/info/exclude
+        git add -A && git -c user.name=build -c user.email=build@localhost commit -q -m "Gecko source"
+        git remote add origin https://hg.mozilla.org/releases/mozilla-esr115
+    fi
+fi
 ./mach --no-interactive configure
 ./mach --no-interactive build -j"$JOBS"
 # Windows: sign the programs as Line Inc. before they are packaged, when a

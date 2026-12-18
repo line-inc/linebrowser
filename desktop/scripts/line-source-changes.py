@@ -231,12 +231,26 @@ edit("browser/components/about/components.conf", [
 # 9. Own profile folder (never shared with Firefox), and distribution/ (Line
 #    version in About, pre-installed add-ons) in the package. Mozilla only packages
 #    distribution/ for its own builds (153), or not at all (115).
-edit("browser/moz.configure", [
+_gecko = (SRC / "browser/config/version.txt").read_text().split(".")[0]
+if int(_gecko) < 120:  # 115: the profile folder name comes from confvars.sh
+    append("browser/confvars.sh", "MOZ_APP_PROFILE=LineBrowser",
+           "# Line Browser: its own profile folder, never shared with Firefox\nMOZ_APP_PROFILE=LineBrowser")
+    edit("browser/moz.configure", [
+        (r'# Line Browser: its own profile folder, never shared with Firefox\nimply_option\("MOZ_APP_PROFILE", "LineBrowser"\)\n', ''),
+    ], optional=True)
+else:
+  edit("browser/moz.configure", [
     (r'^imply_option\("MOZ_PLACES", True\)\n(?!# Line Browser)',
      'imply_option("MOZ_PLACES", True)\n# Line Browser: its own profile folder, never shared with Firefox\n'
      'imply_option("MOZ_APP_PROFILE", "LineBrowser")\n',
      'imply_option("MOZ_APP_PROFILE", "LineBrowser")'),
 ])
+# 32-bit Windows (Legacy): no stub installer, which would download Firefox from Mozilla
+edit("browser/confvars.sh", [
+    (r'^([ \t]*)if ! test "\$USE_STUB_INSTALLER"; then\n(?:.*\n){4}[ \t]*fi\n[ \t]*MOZ_STUB_INSTALLER=1\n',
+     r'\1: # Line Browser: full installer only, never the stub (it downloads Firefox)\n',
+     "Line Browser: full installer only"),
+], optional=True)
 _manifest = SRC / "browser/installer/package-manifest.in"
 _m = _manifest.read_text(encoding="utf-8")
 _m2 = re.sub(r'#if defined\(BUILT_BY_MOZILLA\)\n(@RESPATH@/distribution/\*)\n#endif\n',
@@ -271,6 +285,155 @@ edit("browser/extensions/newtab/lib/Wallpapers/WallpaperFeed.sys.mjs", [
      '    );\n',
      'Line Browser: no Firefox (fox) wallpapers'),
 ], optional=True)
+
+# 12. Settings: the Line account card at the top of "Account and sync", and a
+#     "Line Browser" link (about:line: personalization, Line Tools) in the menu.
+edit("browser/components/preferences/sync.inc.xhtml", [
+    (r'^(<script src="chrome://browser/content/preferences/sync\.js"/>\n)',
+     r'\1<html:script type="module" src="chrome://browser/content/linebrowser/prefs-line.mjs"></html:script>\n',
+     "linebrowser/prefs-line.mjs"),
+    # trees prepared before: a XUL <script> does not run modules
+    (r'^<script type="module" src="chrome://browser/content/linebrowser/prefs-line\.mjs"/>$',
+     '<html:script type="module" src="chrome://browser/content/linebrowser/prefs-line.mjs"></html:script>',
+     '<html:script type="module" src="chrome://browser/content/linebrowser/prefs-line.mjs">'),
+    (r'(<hbox id="firefoxAccountCategory"[^>]*>\s*<html:h1 data-l10n-id="pane-sync-title3"/>\s*</hbox>\n)',
+     r'\1<html:line-account-card data-category="paneSync" hidden="true" data-hidden-from-search="true"/>\n',
+     "<html:line-account-card"),
+])
+edit("browser/components/preferences/preferences.xhtml", [
+    (r'^([ \t]*)<html:moz-page-nav-button id="addonsButton"\n',
+     r'\1<html:moz-page-nav-button id="lineBrowserButton"\n'
+     r'\1  slot="secondary-nav"\n'
+     r'\1  iconsrc="chrome://branding/content/about-logo.svg"\n'
+     r'\1  href="about:line">Line Browser features\n'
+     r'\1</html:moz-page-nav-button>\n\g<0>',
+     'id="lineBrowserButton"'),
+], optional=True)  # 153 menu
+edit("browser/components/preferences/preferences.xhtml", [
+    (r'^([ \t]*)<html:a id="addonsButton" class="sidebar-footer-link" href="about:addons">\n',
+     r'\1<html:a id="lineBrowserButton" class="sidebar-footer-link" href="about:line">\n'
+     r'\1  <image class="sidebar-footer-icon" src="chrome://branding/content/about-logo.svg"/>\n'
+     r'\1  <label class="sidebar-footer-label" flex="1">Line Browser features</label>\n'
+     r'\1</html:a>\n\g<0>',
+     'id="lineBrowserButton"'),
+], optional=True)  # 115 menu
+edit("browser/components/preferences/preferences.js", [
+    (r'^([ \t]*)"defaultBrowserSync",\n(?![ \t]*"lineAccount")', r'\g<0>\1"lineAccount",\n', '"lineAccount",'),
+], optional=True)  # 153: setting-group panes
+append("browser/components/preferences/config/account-sync.mjs", "Line Browser: the Line account card", """
+// Line Browser: the Line account card (prefs-line.mjs defines <line-account-card>)
+Preferences.addSetting({ id: "lineAccountCard" });
+SettingGroupManager.registerGroups({
+  lineAccount: {
+    card: "never",
+    items: [{ id: "lineAccountCard", control: "line-account-card" }],
+  },
+});
+""", optional=True)
+if 'id="lineBrowserButton"' not in (SRC / "browser/components/preferences/preferences.xhtml").read_text(encoding="utf-8"):
+    failed.append("preferences.xhtml: no place for the Line Browser link")
+
+# 13. New tab: LineOS wallpapers (shipped with the browser, so they work offline)
+#     in the first wallpaper group, named "LineOS". scripts/prepare.sh copies the
+#     pictures into the new tab's assets.
+LIGHT_WALLPAPERS = ["05", "06", "07", "09", "10"]
+edit("browser/extensions/newtab/lib/Wallpapers/WallpaperFeed.sys.mjs", [
+    (r'const records = \(await this\.wallpaperClient\.get\(\)\)\?\.filter\(',
+     'let records = (await this.wallpaperClient.get())?.filter(', "let records = (await this.wallpaperClient.get())"),
+    (r'^([ \t]*)if \(!records\?\.length\) \{\n',
+     r'\1// Line Browser: LineOS wallpapers\n'
+     r'\1const LINEOS = "chrome://newtab/content/data/content/assets/lineos-wallpaper-";\n'
+     r'\1records = [\n'
+     r'\1  ...Array.from({ length: 17 }, (_, i) => {\n'
+     r'\1    const n = String(i + 1).padStart(2, "0");\n'
+     r'\1    return {\n'
+     r'\1      id: `lineos-${n}`,\n'
+     r'\1      title: `lineos-${n}`,\n'
+     r'\1      category: "firefox",\n'
+     r'\1      order: i,\n'
+     rf'\1      theme: {LIGHT_WALLPAPERS!r}.includes(n) ? "light" : "dark",\n'
+     r'\1      background_position: "center",\n'
+     r'\1      wallpaperUrl: `${LINEOS}${n}.jpg`,\n'
+     r'\1      thumbnail: `${LINEOS}${n}-thumb.jpg`,\n'
+     r'\1    };\n'
+     r'\1  }),\n'
+     r'\1  ...(records || []),\n'
+     r'\1];\n\g<0>',
+     "// Line Browser: LineOS wallpapers"),
+], optional=True)  # 115 has no wallpapers
+edit("browser/locales/en-US/browser/newtab/newtab.ftl", [
+    (r'^newtab-wallpaper-category-title-firefox = .*$', 'newtab-wallpaper-category-title-firefox = LineOS'),
+], optional=True)
+
+# 14. Colourful Mozilla illustrations (the shield in Privacy, error pages, empty
+#     states, Sync...) in Line greens: every colour keeps its lightness and
+#     saturation, the hue moves into the green range.
+import colorsys
+ILLUSTRATION_DIRS = [
+    "toolkit/themes/shared/illustrations",
+    "browser/themes/shared/illustrations",
+    "browser/themes/shared/preferences",
+    "browser/components/preferences",
+    "browser/themes/shared/privatebrowsing",
+    "browser/components/protections/content",
+    "browser/themes/shared/firefoxview",
+    "browser/components/firefoxview",
+    "toolkit/components/aboutlogins/content",
+    "browser/components/aboutlogins/content",
+    "toolkit/themes/shared/aboutReader",
+    "browser/themes/shared/backup",
+    "browser/components/backup/content",
+    "browser/themes/shared/webrtc",
+    "toolkit/content/aboutNetError",
+    "browser/themes/shared/translations",
+]
+_colour = re.compile(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
+
+
+def _greenish(m):
+    h = m.group(1)
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
+    if sat < 0.3 or light < 0.08 or light > 0.95:
+        return m.group(0)  # greys, black, white stay
+    hue = (100 + hue * 360 * 50 / 360) / 360  # spread over 100-150 degrees (yellow-green to teal-green)
+    r, g, b = colorsys.hls_to_rgb(hue, light, sat)
+    return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+
+
+_greened = 0
+for d in ILLUSTRATION_DIRS:
+    base = SRC / d
+    if not base.is_dir():
+        continue
+    for f in base.rglob("*.svg"):
+        rel = f.relative_to(SRC).as_posix()
+        if "/test" in rel or "flag" in f.name or "logo" in f.name:
+            continue
+        text = f.read_text(encoding="utf-8", errors="surrogateescape")
+        if "Line Browser: green illustration" in text:
+            continue
+        new = _colour.sub(_greenish, text)
+        if new != text:
+            tag = "<!-- Line Browser: green illustration -->"
+            if new.startswith("<?xml"):
+                end = new.index("?>") + 2
+                new = new[:end] + tag + new[end:]
+            else:
+                new = tag + "\n" + new
+            f.write_text(new, encoding="utf-8", errors="surrogateescape")
+            _greened += 1
+print(f"line-source-changes: {_greened} illustrations made green")
+
+# 15. Dash, the Line mascot, on the "can't reach this site" pages (153: the
+#     no-connection picture). Security warnings keep their serious shield.
+_dash = SRC / "browser/components/linebrowser/content/dash/dash-confused.svg"
+_noconn = SRC / "toolkit/themes/shared/illustrations/no-connection.svg"
+if _dash.is_file() and _noconn.is_file():
+    _noconn.write_bytes(_dash.read_bytes())
+    print("line-source-changes: Dash on the connection error pages")
 
 # 11. Firefox's brand blues, cyans and violets, still hard-coded in some style
 #     sheets and pictures (focus rings, promos, private browsing, Picture-in-

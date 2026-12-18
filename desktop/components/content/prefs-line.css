@@ -1,0 +1,24 @@
+/* Line Browser: Line account card in Settings */
+:host { display: block; margin-block-end: var(--space-xlarge, 24px); }
+.card {
+  border: 1px solid var(--border-color-card, color-mix(in srgb, currentColor 18%, transparent));
+  border-radius: var(--border-radius-large, 12px);
+  background: var(--background-color-box, transparent);
+  padding: 16px 18px;
+}
+.head { display: flex; gap: 14px; align-items: flex-start; }
+.head img { width: 40px; height: 40px; flex-shrink: 0; }
+h2 { margin: 0 0 4px; font-size: var(--font-size-large, 1.15em); font-weight: 600; }
+.info { margin: 0; line-height: 1.45; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+button {
+  font: inherit; cursor: pointer; padding: 6px 14px; border-radius: var(--border-radius-medium, 8px);
+  border: 1px solid var(--button-border-color, color-mix(in srgb, currentColor 25%, transparent));
+  background: var(--button-background-color, transparent); color: inherit;
+}
+button:hover { background: var(--button-background-color-hover, color-mix(in srgb, currentColor 10%, transparent)); }
+button.primary { background: var(--color-accent-primary, #1e7d32); border-color: transparent; color: var(--button-text-color-primary, #fff); }
+button.primary:hover { background: var(--color-accent-primary-hover, #186a2a); }
+button:focus-visible { outline: 2px solid var(--focus-outline-color, #39c653); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+.note { margin: 12px 0 0; font-size: .9em; opacity: .7; }

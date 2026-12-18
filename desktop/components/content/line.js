@@ -65,7 +65,48 @@ const TOGGLES = [
       prefs.setIntPref("network.proxy.type", v ? 1 : 5);
     }],
 ];
-for (let [label, desc, get, set] of TOGGLES.filter(Boolean)) {
+const BROWSING = [
+  ["Show bookmarks bar", "Under the address bar, on every page",
+    () => prefs.getStringPref("browser.toolbars.bookmarks.visibility", "newtab") == "always",
+    (v) => prefs.setStringPref("browser.toolbars.bookmarks.visibility", v ? "always" : "newtab")],
+  ["Show full addresses", "Keep https:// and www. in the address bar",
+    () => !prefs.getBoolPref("browser.urlbar.trimURLs", true),
+    (v) => { prefs.setBoolPref("browser.urlbar.trimURLs", !v); prefs.setBoolPref("browser.urlbar.trimHttps", !v); }],
+  ["Double-click closes a tab", "",
+    () => prefs.getBoolPref("browser.tabs.closeTabByDblclick", false),
+    (v) => prefs.setBoolPref("browser.tabs.closeTabByDblclick", v)],
+  ["Ctrl+Tab goes to the last used tab", "Instead of the next tab on the right",
+    () => prefs.getBoolPref("browser.ctrlTab.sortByRecentlyUsed", false),
+    (v) => prefs.setBoolPref("browser.ctrlTab.sortByRecentlyUsed", v)],
+  ["Keep the window open after the last tab", "",
+    () => !prefs.getBoolPref("browser.tabs.closeWindowWithLastTab", true),
+    (v) => prefs.setBoolPref("browser.tabs.closeWindowWithLastTab", !v)],
+  ["Tab previews on hover", "A small picture of the page",
+    () => prefs.getBoolPref("browser.tabs.hoverPreview.showThumbnails", true),
+    (v) => { prefs.setBoolPref("browser.tabs.hoverPreview.enabled", true); prefs.setBoolPref("browser.tabs.hoverPreview.showThumbnails", v); }],
+  ["Unload tabs you don't use", "Saves memory on older computers",
+    () => prefs.getBoolPref("browser.tabs.unloadOnLowMemory", false),
+    (v) => prefs.setBoolPref("browser.tabs.unloadOnLowMemory", v)],
+  ["Block videos that play by themselves", "Sound and silent videos wait for a click",
+    () => prefs.getIntPref("media.autoplay.default", 1) == 5,
+    (v) => prefs.setIntPref("media.autoplay.default", v ? 5 : 1)],
+  ["Smooth scrolling", "",
+    () => prefs.getBoolPref("general.smoothScroll", true),
+    (v) => prefs.setBoolPref("general.smoothScroll", v)],
+  ["Scroll with the middle mouse button", "Click the wheel, then move the mouse",
+    () => prefs.getBoolPref("general.autoScroll", false),
+    (v) => prefs.setBoolPref("general.autoScroll", v)],
+  ["Ask where to save each download", "",
+    () => !prefs.getBoolPref("browser.download.useDownloadDir", true),
+    (v) => prefs.setBoolPref("browser.download.useDownloadDir", !v)],
+  ["Search suggestions", "Suggestions from your search engine while you type",
+    () => prefs.getBoolPref("browser.search.suggest.enabled", true),
+    (v) => prefs.setBoolPref("browser.search.suggest.enabled", v)],
+  ["Check spelling", "In text boxes on websites",
+    () => prefs.getIntPref("layout.spellcheckDefault", 1) > 0,
+    (v) => prefs.setIntPref("layout.spellcheckDefault", v ? 1 : 0)],
+];
+function addToggle(container, [label, desc, get, set]) {
   let input = document.createElement("input");
   input.type = "checkbox";
   input.className = "switch";
@@ -80,8 +121,102 @@ for (let [label, desc, get, set] of TOGGLES.filter(Boolean)) {
   small.textContent = desc;
   text.append(label, small);
   row.append(text, input);
-  $("toggles").append(row);
+  container.append(row);
 }
+for (let t of TOGGLES.filter(Boolean)) {
+  addToggle($("toggles"), t);
+}
+for (let t of BROWSING) {
+  addToggle($("toggles-browsing"), t);
+}
+
+// Personalize: accent colour, tab shape, corners, theme, zoom
+const { LINE_ACCENTS } = ChromeUtils.importESModule("resource:///modules/LineBrowser.sys.mjs");
+function radio(el, checked) {
+  el.setAttribute("role", "radio");
+  el.setAttribute("aria-checked", checked);
+}
+function segmented(id, options, get, set) {
+  let box = $(id);
+  let render = () => {
+    let current = get();
+    box.replaceChildren(...options.map(([value, label]) => {
+      let b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      radio(b, String(value) == String(current));
+      b.addEventListener("click", async () => { await set(value); render(); });
+      return b;
+    }));
+  };
+  render();
+}
+function renderAccents() {
+  let current = prefs.getStringPref("linebrowser.accent", "green");
+  $("accents").replaceChildren(...Object.entries(LINE_ACCENTS).map(([key, a]) => {
+    let b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch";
+    b.title = a.name;
+    b.setAttribute("aria-label", a.name);
+    b.style.background = a.color;
+    b.style.setProperty("--swatch", a.color);
+    radio(b, key == current);
+    b.addEventListener("click", () => { prefs.setStringPref("linebrowser.accent", key); renderAccents(); });
+    return b;
+  }));
+}
+renderAccents();
+segmented("tab-shape", [["square", "Square"], ["rounded", "Rounded"], ["pill", "Pill"]],
+  () => prefs.getStringPref("linebrowser.tabs.shape", "rounded"),
+  (v) => prefs.setStringPref("linebrowser.tabs.shape", v));
+segmented("roundness", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]],
+  () => prefs.getStringPref("linebrowser.ui.roundness", "normal"),
+  (v) => prefs.setStringPref("linebrowser.ui.roundness", v));
+{
+  const { LINE_THEMES } = ChromeUtils.importESModule("resource:///modules/LineBrowser.sys.mjs");
+  const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+  let active = "dark";
+  let themeIds = Object.entries(LINE_THEMES);
+  let draw = () => segmented("theme", [["dark", "Line Dark"], ["light", "Line Light"], ["system", "System"]],
+    () => active,
+    async (v) => { active = v; await LineBrowser.setTheme(v); });
+  AddonManager.getAddonsByTypes(["theme"]).then(list => {
+    let on = list.find(a => a.isActive);
+    let hit = themeIds.find(([, id]) => id == on?.id);
+    active = hit ? hit[0] : "";
+    draw();
+  });
+  draw();
+}
+{
+  const ZOOMS = [[0.9, "90%"], [1, "100%"], [1.1, "110%"], [1.25, "125%"]];
+  let cps = Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2);
+  let ctx = Cu.createLoadContext();
+  let zoom = 1;
+  let draw = () => segmented("zoom", ZOOMS, () => zoom, (v) => new Promise(done => {
+    zoom = v;
+    cps.setGlobal("browser.content.full-zoom", v, ctx, { handleCompletion: done });
+  }));
+  cps.getGlobal("browser.content.full-zoom", ctx, {
+    handleResult: r => { zoom = r.value ?? 1; },
+    handleCompletion: () => draw(),
+  });
+  draw();
+}
+// New tab wallpapers came with Gecko 128: the Legacy edition (115) has none
+if (Services.vc.compare(Services.appinfo.platformVersion, "128") < 0) {
+  $("wallpapers").closest(".pick-row").hidden = true;
+}
+$("wallpapers").addEventListener("click", () => {
+  const W = "browser.newtabpage.activity-stream.newtabWallpapers.";
+  prefs.setBoolPref(W + "enabled", true);
+  prefs.setBoolPref(W + "user.enabled", true);
+  if (!prefs.getStringPref(W + "wallpaper", "")) {
+    prefs.setStringPref(W + "wallpaper", "lineos-15");
+  }
+  win.openTrustedLinkIn("about:newtab", "tab");
+});
 
 $("setup").addEventListener("click", () => {
   prefs.setBoolPref("linebrowser.setup.done", false);
@@ -153,3 +288,57 @@ const accountObserver = { observe: renderAccount };
 Services.obs.addObserver(accountObserver, "linebrowser-account-changed");
 window.addEventListener("unload", () => Services.obs.removeObserver(accountObserver, "linebrowser-account-changed"));
 renderAccount();
+
+// Dash, the Line mascot. Easter egg: poke him a few times and he falls asleep;
+// type "dash" anywhere on the page and he cheers.
+{
+  const dash = $("dash");
+  const note = $("dash-note");
+  const pose = (name) => {
+    dash.src = `chrome://browser/content/linebrowser/dash/dash-${name}.svg`;
+    dash.classList.remove("wiggle", "pop");
+    void dash.offsetWidth; // restart the animation
+    dash.classList.add(name == "happy" ? "pop" : "wiggle");
+  };
+  let pokes = 0;
+  let asleep = false;
+  let timer = 0;
+  const later = (fn, ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(fn, ms);
+  };
+  $("dash-button").addEventListener("click", () => {
+    if (asleep) {
+      asleep = false;
+      pokes = 0;
+      note.hidden = true;
+      pose("happy");
+      later(() => pose("hello"), 1800);
+      return;
+    }
+    pokes++;
+    if (pokes < 5) {
+      pose(pokes == 3 ? "confused" : "hello");
+      later(() => { pokes = 0; pose("hello"); }, 2500);
+      return;
+    }
+    clearTimeout(timer);
+    asleep = true;
+    pose("sleep");
+    note.textContent = "Shh… Dash fell asleep. Click him to wake him up.";
+    note.hidden = false;
+  });
+  let typed = "";
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest?.("input, textarea, select")) {
+      return;
+    }
+    typed = (typed + e.key.toLowerCase()).slice(-4);
+    if (typed == "dash") {
+      asleep = false;
+      note.hidden = true;
+      pose("happy");
+      later(() => pose("hello"), 2200);
+    }
+  });
+}

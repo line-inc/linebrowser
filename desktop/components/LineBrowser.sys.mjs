@@ -11,6 +11,8 @@
  *    are put ahead of them in the localization registry.
  *  - Line Tools (Universal Copy, AI Overview Blocker, Burn Data, video speed,
  *    dark pages) is installed/updated as a built-in add-on.
+ *  - Personalization from about:line (accent colour, tab shape, wider pages)
+ *    is applied as a user style sheet and follows the prefs live.
  *
  * onFirstWindowLoaded (BrowserGlue._onFirstWindowLoaded):
  *  - First start: Line Dark theme, DuckDuckGo, then the Line setup
@@ -38,6 +40,19 @@ const RELEASES = "https://github.com/line-inc/linebrowser/releases";
 const TOOLS_ID = "line-tools@lineinc.ro";
 const TOOLS_URL = "resource://linebrowser-tools/";
 const L10N_SOURCE = "linebrowser-brand";
+/** Accent colours offered in about:line (green is the Line theme itself). */
+export const LINE_ACCENTS = {
+  green: { name: "Line green", color: "#39c653", strong: "#1e7d32" },
+  blue: { name: "Blue", color: "#4a9dff", strong: "#1f5fbf" },
+  purple: { name: "Purple", color: "#a87bff", strong: "#6a3fd1" },
+  pink: { name: "Pink", color: "#ff6fb5", strong: "#c2337a" },
+  red: { name: "Red", color: "#ff5f5f", strong: "#c02c2c" },
+  orange: { name: "Orange", color: "#ff9a3c", strong: "#c0611a" },
+  yellow: { name: "Yellow", color: "#f2c230", strong: "#a07a00" },
+  teal: { name: "Teal", color: "#2fd0c0", strong: "#13877c" },
+};
+const PERSONAL_PREFS = ["linebrowser.accent", "linebrowser.tabs.shape", "linebrowser.ui.roundness"];
+
 export const LINE_THEMES = {
   dark: "line-dark@lineinc.ro",
   light: "line-light@lineinc.ro",
@@ -100,6 +115,76 @@ export const LineBrowser = {
       console.error("Line Browser brand strings", e);
     }
     this._installLineTools().catch(e => console.error("Line Tools", e));
+    try {
+      this.applyPersonalization();
+      for (let pref of PERSONAL_PREFS) {
+        Services.prefs.addObserver(pref, () => this.applyPersonalization());
+      }
+    } catch (e) {
+      console.error("Line Browser personalization", e);
+    }
+  },
+
+  /**
+   * Accent colour and tab shape chosen in about:line. A user style sheet (it can
+   * win over the theme's own colours) for the browser window and Line/Settings pages;
+   * web pages only get the colour of focus rings and checkboxes (ui.accentcolor).
+   */
+  applyPersonalization() {
+    let sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
+    if (this._personalSheet && sss.sheetRegistered(this._personalSheet, sss.USER_SHEET)) {
+      sss.unregisterSheet(this._personalSheet, sss.USER_SHEET);
+    }
+    this._personalSheet = null;
+    let prefs = Services.prefs;
+    let accent = LINE_ACCENTS[prefs.getStringPref("linebrowser.accent", "green")] || LINE_ACCENTS.green;
+    let shape = prefs.getStringPref("linebrowser.tabs.shape", "rounded");
+    let round = prefs.getStringPref("linebrowser.ui.roundness", "normal");
+    prefs.setStringPref("ui.accentcolor", accent.strong);
+    let rgb = accent.color.match(/\w\w/g).map(h => parseInt(h, 16)).join(", ");
+    let css = [];
+    if (accent != LINE_ACCENTS.green) {
+      css.push(`@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --lwt-tab-line-color: ${accent.color} !important;
+    --tab-loading-fill: ${accent.color} !important;
+    --toolbar-field-border-color-focus: ${accent.color} !important;
+    --lwt-toolbar-field-highlight: ${accent.strong} !important;
+    --toolbarbutton-icon-fill-attention: ${accent.color} !important;
+    --toolbarbutton-background-color-hover: rgba(${rgb}, 0.16) !important;
+    --toolbarbutton-background-color-active: rgba(${rgb}, 0.28) !important;
+    --focus-outline-color: ${accent.color} !important;
+    --color-accent-primary: ${accent.color} !important;
+  }
+}
+@-moz-document url-prefix("about:"), url-prefix("chrome://") {
+  :root {
+    --color-accent-primary: light-dark(${accent.strong}, ${accent.color}) !important;
+    --focus-outline-color: light-dark(${accent.strong}, ${accent.color}) !important;
+    --line-accent: ${accent.color} !important;
+    --line-accent-strong: ${accent.strong} !important;
+  }
+}`);
+    }
+    let radius = { square: "0px", rounded: null, pill: "999px" }[shape];
+    if (radius != null) {
+      css.push(`@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root { --tab-border-radius: ${radius} !important; }
+  .tab-background { border-radius: ${radius} !important; }
+}`);
+    }
+    let ui = { sharp: "0px", soft: "12px" }[round];
+    if (ui) {
+      css.push(`@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root { --toolbarbutton-border-radius: ${ui} !important; --toolbar-field-border-radius: ${ui} !important; --urlbar-border-radius: ${ui} !important; }
+  #urlbar-background, .urlbar-background { border-radius: ${ui} !important; }
+}`);
+    }
+    if (!css.length) {
+      return;
+    }
+    this._personalSheet = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css.join("\n")));
+    sss.loadAndRegisterSheet(this._personalSheet, sss.USER_SHEET);
   },
 
   /**

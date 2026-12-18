@@ -74,6 +74,9 @@ for p in "$HERE"/patches/*.patch; do
     echo "   $(basename "$p")"
     patch -d "$SRC" -p1 --no-backup-if-mismatch -s < "$p"
 done
+# LineOS wallpapers for the new tab page (153; Gecko 115 has no wallpapers)
+NT="$SRC/browser/extensions/newtab/data/content/assets"
+[ ! -d "$NT" ] || cp "$HERE"/wallpapers/lineos-wallpaper-*.jpg "$NT/"
 # text changes that survive Firefox moving lines around (names, links, colours)
 python3 -I "$HERE/scripts/line-source-changes.py" "$SRC"
 
