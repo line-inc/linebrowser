@@ -1,2 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<updates></updates>
+<updates>
+  <update type="minor" displayVersion="1.0.4" appVersion="153.9.0" platformVersion="153.9.0" buildID="20261218161724" detailsURL="https://github.com/line-inc/linebrowser/releases/tag/v1.0.4">
+    <patch type="complete" URL="https://github.com/line-inc/linebrowser/releases/download/v1.0.4/linebrowser-1.0.4-linux64.complete.mar" hashFunction="sha512" hashValue="52ff85cd6be63f9d03170f47cd59fed44af544ecd58f2b02a6bb46d5749debbd2ff60f9f4580ab792f8a396196019de8f54801f40cff7622471adced8fc9647c" size="90012387"/>
+  </update>
+</updates>

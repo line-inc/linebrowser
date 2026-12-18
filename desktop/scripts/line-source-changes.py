@@ -459,6 +459,44 @@ for top in ("browser", "toolkit"):
             _recoloured += 1
 print(f"line-source-changes: Firefox colours made green in {_recoloured} files")
 
+# 16. Everywhere a person sees a version number, it is the Line Browser one
+#     (1.0.4), never the Gecko/Firefox one: Settings > updates, about:support,
+#     Windows "Apps & features" and the file details of the installer and .exe.
+#     Gecko keeps its own version inside (add-ons, websites and updates compare it).
+_line_version = next(l.split("=", 1)[1].strip()
+                     for l in (Path(__file__).resolve().parent.parent / "version.env").read_text().splitlines()
+                     if l.startswith("LINEBROWSER_VERSION="))
+_LINE_VERSION_JS = 'Services.prefs.getStringPref("linebrowser.version", AppConstants.MOZ_APP_VERSION_DISPLAY)'
+_prefs_files = [f for f in ("browser/components/preferences/config/about-firefox.mjs",  # 153
+                            "browser/components/preferences/main.js")                    # 115
+                if (SRC / f).is_file()
+                and re.search(r"let version = (AppConstants\.MOZ_APP_VERSION_DISPLAY|Services\.prefs\.getStringPref\(\"linebrowser\.version\")",
+                              (SRC / f).read_text(encoding="utf-8"))]
+if not _prefs_files:
+    failed.append("Settings > updates: version line not found")
+for _f in _prefs_files + ["toolkit/content/aboutSupport.js"]:
+    edit(_f, [(r'let version = AppConstants\.MOZ_APP_VERSION_DISPLAY;',
+               f'let version = {_LINE_VERSION_JS};')])
+edit("browser/installer/windows/nsis/defines.nsi.in", [
+    (r'^!define LineVersion +"[^"]*"\n', ''),
+], optional=True)
+edit("browser/installer/windows/nsis/defines.nsi.in", [
+    (r'^(!define AppVersion +"@APP_VERSION@"\n)', rf'\g<1>!define LineVersion           "{_line_version}"\n'),
+    (r'^VIAddVersionKey "(File|Product)Version" +"\$\{AppVersion\}"', r'VIAddVersionKey "\1Version"  "${LineVersion}"',
+     'VIAddVersionKey "ProductVersion"  "${LineVersion}"'),
+])
+edit("browser/installer/windows/nsis/shared.nsh", [
+    (r'"DisplayVersion" "\$\{AppVersion\}"', '"DisplayVersion" "${LineVersion}"'),
+])
+_ver = SRC / "browser/app/module.ver"  # Windows-1252 text (the copyright sign)
+if _ver.is_file():
+    _t = _ver.read_text(encoding="latin-1")
+    _ver.write_text(re.sub(r"^WIN32_MODULE_PRODUCTVERSION_STRING=.*$",
+                           f"WIN32_MODULE_PRODUCTVERSION_STRING={_line_version}", _t, flags=re.M),
+                    encoding="latin-1")
+else:
+    failed.append("browser/app/module.ver: file missing")
+
 if failed:
     print("line-source-changes: FAILED", *failed, sep="\n  ")
     sys.exit(1)

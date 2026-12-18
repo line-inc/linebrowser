@@ -189,8 +189,11 @@ export const LineBrowser = {
 
   /**
    * Line's brand files must win over the language packs' (which say "Firefox").
-   * The registry uses sources in the order they were registered, so every
-   * language pack source is taken out and registered again after Line's.
+   * The registry groups sources by "metasource" and tries the last group first:
+   * a language pack is its own group, registered after the app's, and a bundle
+   * never mixes groups. So Line's brand files are registered inside each language
+   * pack's group, after the pack's own sources (inside a group too, the source
+   * registered last is tried first).
    */
   applyBrandStrings() {
     let reg = L10nRegistry.getInstance();
@@ -201,33 +204,40 @@ export const LineBrowser = {
     if (!locales.length) {
       return;
     }
-    let langpackSources = reg
-      .getSourceNames()
-      .map(name => name.match(/^(.+)-(langpack-([^@]+)@[^ ]+)$/))
-      .filter(Boolean);
-    if (reg.hasSource(L10N_SOURCE)) {
-      reg.removeSources([L10N_SOURCE]);
-    }
-    reg.removeSources(langpackSources.map(m => m[0]));
-    reg.registerSources([
-      new L10nFileSource(
-        L10N_SOURCE,
-        "app",
-        locales,
-        "resource://linebrowser-l10n/{locale}/"
-      ),
-    ]);
-    reg.registerSources(
-      langpackSources.map(([name, sourceName, langpackId, locale]) => {
-        let base = sourceName == "toolkit" ? "" : sourceName + "/";
-        return new L10nFileSource(
-          name,
-          langpackId,
-          [locale],
-          `resource://${langpackId}/${base}localization/{locale}/`
-        );
+    // Language pack sources are named "<source>-<langpack id>": the id is
+    // "langpack-ro@firefox.mozilla.org" up to Gecko 115 and "langpack-ro-browser"
+    // in newer versions (Extension.sys.mjs, Langpack.startup).
+    let names = reg.getSourceNames();
+    let langpackSources = names
+      .map(name => {
+        let m = name.match(/^([a-z]+)-(langpack-(.+?)(?:@.+|-browser))$/);
+        return m && [name, m[1], m[2], m[3]];
       })
-    );
+      .filter(Boolean);
+    reg.removeSources(names.filter(n => n.startsWith(L10N_SOURCE)));
+    reg.removeSources(langpackSources.map(m => m[0]));
+    let packs = [...new Set(langpackSources.map(m => m[2]))];
+    for (let langpackId of packs) {
+      reg.registerSources([
+        ...langpackSources
+          .filter(m => m[2] == langpackId)
+          .map(([name, sourceName, id, locale]) => {
+            let base = sourceName == "toolkit" ? "" : sourceName + "/";
+            return new L10nFileSource(
+              name,
+              id,
+              [locale],
+              `resource://${id}/${base}localization/{locale}/`
+            );
+          }),
+        new L10nFileSource(
+          `${L10N_SOURCE}-${langpackId}`,
+          langpackId,
+          locales,
+          "resource://linebrowser-l10n/{locale}/"
+        ),
+      ]);
+    }
   },
 
   async _installLineTools() {
@@ -424,7 +434,7 @@ export const LineBrowser = {
       return;
     }
     log(`updated from ${last} to ${current}`);
-    win.gBrowser?.addTrustedTab(`${RELEASES}/tag/desktop-v${current}`, {
+    win.gBrowser?.addTrustedTab(`${RELEASES}/tag/v${current}`, {
       inBackground: true,
     });
   },

@@ -13,8 +13,131 @@ const prefs = Services.prefs;
 const win = window.browsingContext.topChromeWindow;
 const $ = (id) => document.getElementById(id);
 
+// ---------------------------------------------------------------- Romanian
+// about:line is written in English; in Romanian every text on the page is
+// swapped as it appears (also the rows and messages made later by this script).
+const RO = {
+  "Personalize": "Personalizare", "Accent colour": "Culoare de accent",
+  "Tabs, address bar, buttons and Settings": "Taburi, bara de adrese, butoane și Setări",
+  "Tab shape": "Forma taburilor", "Square": "Pătrate", "Rounded": "Rotunjite", "Pill": "Pastilă",
+  "Corners": "Colțuri", "Buttons and the address bar": "Butoanele și bara de adrese",
+  "Sharp": "Drepte", "Normal": "Normale", "Soft": "Moi",
+  "Theme": "Temă", "Line Dark": "Line întunecat", "Line Light": "Line luminos", "System": "Ca sistemul",
+  "Page zoom": "Mărimea paginilor", "Default size of every website": "Mărimea implicită a fiecărui site",
+  "New tab wallpaper": "Fundal pentru fila nouă",
+  "LineOS wallpapers are in the new tab's pencil menu": "Fundalurile LineOS sunt în meniul creionului din fila nouă",
+  "Choose…": "Alege…",
+  "Quick settings": "Setări rapide", "Tabs and browsing": "Taburi și navigare", "Line account": "Cont Line",
+  "toolbar button ▣": "buton în bara de unelte ▣",
+  "Universal Copy": "Copiere universală",
+  "Copy text and use right-click on sites that block it. Turn it on per site from the Line Tools button.":
+    "Copiezi text și folosești clic dreapta pe site-urile care le blochează. Pornește-o pe fiecare site din butonul Line Tools.",
+  "AI Overview Blocker": "Blocare rezumate AI",
+  "Hides AI answers on Google, Bing and DuckDuckGo. On by default.": "Ascunde răspunsurile AI pe Google, Bing și DuckDuckGo. Pornită din start.",
+  "Video speed": "Viteza videoclipurilor",
+  "On any video: S slower, D faster, R reset (when not typing).": "La orice videoclip: S mai încet, D mai repede, R normal (când nu scrii).",
+  "Dark pages": "Pagini întunecate", "Make any website dark, per site.": "Orice site devine întunecat, pe fiecare site în parte.",
+  "Clean links": "Linkuri curate",
+  "Right-click a link → \"Copy clean link\" removes trackers like utm_ and fbclid.":
+    "Clic dreapta pe un link → „Copiază linkul curat” scoate urmăritori ca utm_ și fbclid.",
+  "Actions": "Acțiuni", "Run Line setup again": "Pornește din nou configurarea Line",
+  "Check for updates": "Caută actualizări", "🔥 Burn Data": "🔥 Șterge tot",
+  "About": "Despre", "Privacy Policy": "Politica de confidențialitate", "Terms of Use": "Condiții de utilizare",
+  "Source code": "Cod sursă", "Report a problem": "Raportează o problemă",
+  "Line Browser is made by Line Inc. on the Gecko engine by Mozilla, under the Mozilla Public License 2.0. Firefox is a trademark of the Mozilla Foundation; Line Browser is not made or endorsed by Mozilla.":
+    "Line Browser este făcut de Line Inc. pe motorul Gecko de la Mozilla, sub licența Mozilla Public License 2.0. Firefox este marcă a Mozilla Foundation; Line Browser nu este făcut sau susținut de Mozilla.",
+  "Dash, the Line mascot": "Dash, mascota Line",
+  "Vertical tabs": "Taburi verticale", "Tabs in the sidebar": "Taburile în bara laterală",
+  "Compact layout": "Aspect compact", "Smaller toolbars and tabs": "Bare și taburi mai mici",
+  "Strict protection": "Protecție strictă", "Blocks trackers, cross-site cookies, fingerprinters": "Blochează urmăritorii, cookie-urile între site-uri și amprentarea",
+  "HTTPS-only": "Doar HTTPS", "Always use secure connections": "Folosește mereu conexiuni securizate",
+  "Reject cookie banners": "Refuză bannerele de cookie-uri", "Says no to cookie pop-ups for you": "Spune „nu” în locul tău la ferestrele cu cookie-uri",
+  "Clear data when Line closes": "Șterge datele când închizi Line", "History, cookies and cache are wiped on exit": "Istoricul, cookie-urile și memoria cache se șterg la ieșire",
+  "Route traffic through Tor running on this computer (127.0.0.1:9050)": "Trimite traficul prin Tor, pornit pe acest calculator (127.0.0.1:9050)",
+  "Show bookmarks bar": "Arată bara de marcaje", "Under the address bar, on every page": "Sub bara de adrese, pe fiecare pagină",
+  "Show full addresses": "Arată adresele întregi", "Keep https:// and www. in the address bar": "Păstrează https:// și www. în bara de adrese",
+  "Double-click closes a tab": "Dublu clic închide tabul",
+  "Ctrl+Tab goes to the last used tab": "Ctrl+Tab merge la ultimul tab folosit", "Instead of the next tab on the right": "În loc de tabul următor din dreapta",
+  "Keep the window open after the last tab": "Fereastra rămâne deschisă după ultimul tab",
+  "Tab previews on hover": "Previzualizare tab la trecerea mouse-ului", "A small picture of the page": "O imagine mică a paginii",
+  "Unload tabs you don't use": "Descarcă taburile nefolosite", "Saves memory on older computers": "Economisește memorie pe calculatoarele mai vechi",
+  "Block videos that play by themselves": "Blochează videoclipurile care pornesc singure", "Sound and silent videos wait for a click": "Și cele cu sunet, și cele fără așteaptă un clic",
+  "Smooth scrolling": "Derulare lină",
+  "Scroll with the middle mouse button": "Derulare cu butonul din mijloc", "Click the wheel, then move the mouse": "Apasă rotița, apoi mișcă mouse-ul",
+  "Ask where to save each download": "Întreabă unde salvezi fiecare descărcare",
+  "Search suggestions": "Sugestii de căutare", "Suggestions from your search engine while you type": "Sugestii de la motorul de căutare în timp ce scrii",
+  "Check spelling": "Verificare ortografică", "In text boxes on websites": "În casetele de text de pe site-uri",
+  "Cancel": "Anulează", "Manage account": "Gestionează contul", "Open the page again": "Deschide din nou pagina",
+  "On lineinc.ro, check that this code is shown, then approve it: ": "Pe lineinc.ro, verifică dacă apare acest cod și aprobă-l: ",
+  "Sign in with Line account": "Conectare cu contul Line", "Sign out": "Deconectare", "Sync now": "Sincronizează acum",
+  "Shh… Dash fell asleep. Click him to wake him up.": "Ssst… Dash a adormit. Dă clic pe el ca să-l trezești.",
+  "Burn Data: delete history, cookies, site data and cache, and close every tab?":
+    "Șterge tot: istoricul, cookie-urile, datele site-urilor și memoria cache, și închide toate taburile?",
+};
+const RO_PATTERNS = [
+  [/^Version (.+) \((\d+)-bit\) · built on Mozilla Gecko$/, "Versiunea $1 ($2 biți) · făcut pe Mozilla Gecko"],
+  [/^Signed in as (.+?)\. Theme, search engine, layout and privacy settings sync with your other computers\. Last sync: (.+)\.$/,
+   "Conectat ca $1. Tema, motorul de căutare, aspectul și setările de confidențialitate se sincronizează cu celelalte calculatoare. Ultima sincronizare: $2."],
+  [/^Sync failed: /, "Sincronizarea a eșuat: "],
+  [/^lineinc\.ro could not be reached: /, "lineinc.ro nu răspunde: "],
+  [/^The sign-in was denied on lineinc\.ro\. ?/, "Conectarea a fost refuzată pe lineinc.ro. "],
+  [/^The code expired before it was approved\. Try again\. ?/, "Codul a expirat înainte să fie aprobat. Încearcă din nou. "],
+  [/^This browser was signed out from your Line account \(on lineinc\.ro, or after a password change\)\. ?/,
+   "Acest browser a fost deconectat de la contul Line (pe lineinc.ro sau după o schimbare de parolă). "],
+  [/Sign in to keep your Line settings the same on every computer and to get Line Inc\. support\. Your password is only typed on lineinc\.ro; bookmarks and passwords are never sent to Line Inc\.$/,
+   "Conectează-te ca setările Line să fie la fel pe fiecare calculator și ca să primești suport de la Line Inc. Parola o scrii doar pe lineinc.ro; marcajele și parolele nu ajung niciodată la Line Inc."],
+];
+const IS_RO = (Services.locale.appLocaleAsBCP47 || "en").split("-")[0] == "ro";
+function tr(text) {
+  if (!IS_RO || !text) {
+    return text;
+  }
+  let key = text.trim();
+  if (RO[key]) {
+    return text.replace(key, RO[key]);
+  }
+  let out = text;
+  for (let [re, ro] of RO_PATTERNS) {
+    out = out.replace(re, ro);
+  }
+  return out;
+}
+function translate(root) {
+  let walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.currentNode; n; n = walker.nextNode()) {
+    if (n.nodeType == Node.TEXT_NODE) {
+      let t = tr(n.data);
+      if (t != n.data) {
+        n.data = t;
+      }
+    }
+  }
+  if (root.querySelectorAll) {
+    for (let el of [root, ...root.querySelectorAll("[aria-label]")]) {
+      let a = el.getAttribute?.("aria-label");
+      if (a && tr(a) != a) {
+        el.setAttribute("aria-label", tr(a));
+      }
+    }
+  }
+}
+if (IS_RO) {
+  document.documentElement.lang = "ro";
+  new MutationObserver(records => {
+    for (let r of records) {
+      if (r.type == "characterData") {
+        translate(r.target);
+      }
+      for (let n of r.addedNodes) {
+        translate(n);
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  translate(document.body);
+}
+
 $("version").textContent =
-  `Version ${LineBrowser.version || "?"} · Gecko ${AppConstants.MOZ_APP_VERSION_DISPLAY} · ${Services.appinfo.is64Bit ? 64 : 32}-bit`;
+  `Version ${LineBrowser.version || "?"} (${Services.appinfo.is64Bit ? 64 : 32}-bit) · built on Mozilla Gecko`;
 
 // Web links open as normal tabs, never inside this privileged page.
 document.addEventListener("click", (e) => {
@@ -225,7 +348,7 @@ $("setup").addEventListener("click", () => {
 });
 $("updates").addEventListener("click", () => win.openAboutDialog());
 $("burn").addEventListener("click", async () => {
-  if (!win.confirm("Burn Data: delete history, cookies, site data and cache, and close every tab?")) {
+  if (!win.confirm(tr("Burn Data: delete history, cookies, site data and cache, and close every tab?"))) {
     return;
   }
   await LineBrowser.burnData(win);

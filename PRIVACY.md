@@ -20,7 +20,7 @@ Line Browser only connects to:
 | Service | When | What is sent |
 |---|---|---|
 | The websites you open and the search engine you choose (DuckDuckGo by default) | When you browse or search | What any browser sends: your requests, IP address, cookies of that site |
-| GitHub (github.com, raw.githubusercontent.com) | Every 12 hours, and when you check for updates | A request for the update list for your system; then the update file |
+| GitHub (github.com, line-inc.github.io) | Every 12 hours, and when you check for updates | A request for the update list for your system; then the update file |
 | Google Safe Browsing | In the background | Partial hashes of addresses, so dangerous sites can be checked on your computer |
 | Mozilla (firefox.settings.services.mozilla.com and others) | In the background | Requests for tracking-protection, certificate-revocation and cookie-banner lists |
 | addons.mozilla.org | When you install an add-on, and to update add-ons | The add-on request |

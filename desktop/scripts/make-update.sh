@@ -20,7 +20,7 @@ CHANNEL=release MAR_CHANNEL_ID=linebrowser-release FEED=update/release
 # The Legacy edition has its own feed and channel id: a Windows 7 PC must never
 # be offered (or accept) an update of the main edition, which cannot run there.
 case $PLATFORM in legacy-*) MAR_CHANNEL_ID=linebrowser-legacy FEED=update/legacy/release ;; esac
-TAG="desktop-v$LINEBROWSER_VERSION"
+TAG="v$LINEBROWSER_VERSION"
 DOWNLOAD="https://github.com/line-inc/linebrowser/releases/download/$TAG"
 
 case $PLATFORM in

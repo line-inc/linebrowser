@@ -5,6 +5,9 @@
 
 browser.jar:
 % resource linebrowser-tools %content/linebrowser-tools/
+# language packs replace the brand names with "Firefox": Line's win in every language
+% override chrome://branding/locale/brand.properties chrome://browser/content/linebrowser/brand.properties
+  content/browser/linebrowser/brand.properties    (content/brand.properties)
   content/browser/linebrowser/setup.html          (content/setup.html)
   content/browser/linebrowser/setup.css           (content/setup.css)
   content/browser/linebrowser/setup.js            (content/setup.js)

@@ -12,9 +12,9 @@ SRC=$(cd "${1:?usage: prepare.sh FIREFOX_SOURCE_DIR [main|legacy]}" && pwd)
 EDITION=${2:-main}
 . "$HERE/version.env"
 case $EDITION in
-    main) EDITION_ABOUT="Gecko engine" ;;
+    main) EDITION_ABOUT="Built on Mozilla Gecko" ;;
     legacy) FIREFOX_VERSION=$LEGACY_FIREFOX_VERSION; UPDATE_BASE_URL=$UPDATE_BASE_URL/legacy
-            EDITION_ABOUT="Legacy edition for Windows 7, 8 and 8.1 · Gecko engine" ;;
+            EDITION_ABOUT="Legacy edition for Windows 7, 8 and 8.1 · built on Mozilla Gecko" ;;
     *) echo "edition must be main or legacy" >&2; exit 1 ;;
 esac
 
@@ -43,6 +43,8 @@ python3 -I "$HERE/scripts/replace-mascots.py" "$SRC"
 # the installer .exe gets its icon from a prebuilt 7-Zip stub with the Firefox logo
 for sfx in "$SRC"/other-licenses/7zstub/firefox/7zSD.*.sfx; do
     python3 -I "$HERE/scripts/replace-pe-icon.py" "$sfx" "$BR/firefox.ico"
+    # ... and "Firefox, Mozilla, 18.05" in its details: Line Browser and its version
+    python3 -I "$HERE/scripts/replace-pe-version.py" "$sfx" "$LINEBROWSER_VERSION"
 done
 cp "$BR/firefox.ico" "$SRC/other-licenses/7zstub/firefox/setup.ico"
 

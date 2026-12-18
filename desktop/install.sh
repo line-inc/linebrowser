@@ -1,7 +1,7 @@
 #!/bin/sh
 # Line Browser for Linux - installer. Line Inc. (https://lineinc.ro)
 #
-#   curl -fsSL https://raw.githubusercontent.com/line-inc/linebrowser/main/desktop/install.sh | sh
+#   curl -fsSL https://line-inc.github.io/linebrowser/install.sh | sh
 #
 # Installs the newest Line Browser desktop release into ~/.local/share/linebrowser
 # (your user only, no root needed; Line Browser then updates itself), adds the
@@ -48,10 +48,11 @@ fi
 need curl; need tar; need xz; need sha256sum
 
 say "Finding the newest Line Browser release"
-TAG=$(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=50" \
-    | grep -o '"tag_name": *"desktop-v[^"]*"' | head -1 | sed 's/.*"\(desktop-v[^"]*\)"/\1/')
-[ -n "$TAG" ] || die "no desktop release found at https://github.com/$REPO/releases"
-VER=${TAG#desktop-v}
+# the newest release has every platform: Windows, Linux, Android and iOS
+TAG=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
+    | grep -o '"tag_name": *"v[0-9][^"]*"' | head -1 | sed 's/.*"\(v[^"]*\)"/\1/')
+[ -n "$TAG" ] || die "no release found at https://github.com/$REPO/releases"
+VER=${TAG#v}
 FILE=linebrowser-$VER-linux-x86_64.tar.xz
 URL=https://github.com/$REPO/releases/download/$TAG
 

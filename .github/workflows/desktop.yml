@@ -4,10 +4,12 @@
 #
 #  - Manual run (Actions > Desktop > Run workflow): builds both platforms and
 #    keeps the files as workflow artifacts. Nothing is published.
-#  - Tag desktop-vX.Y.Z (must match desktop/version.env): builds, creates the
-#    GitHub release "Line Browser X.Y.Z for Windows and Linux" (never marked
-#    "latest": the Android app updates from the latest release) and updates the
-#    feed in desktop/update/ on main, which installed browsers check every 12 h.
+#  - Tag vX.Y.Z (must match desktop/version.env): builds, adds the Windows and
+#    Linux files to the release vX.Y.Z (one release per version for every
+#    platform: the Android .apk and the iOS .ipa are added to the same release)
+#    and updates the feed in desktop/update/ on main. The Pages workflow
+#    publishes it at line-inc.github.io/linebrowser/update, which installed
+#    browsers check every 12 h.
 #
 # Secrets: LINEBROWSER_MAR_KEY = the update signing key (PEM). Without it the
 # release still has the installers, but no signed update for existing installs.
@@ -16,7 +18,7 @@ name: Desktop
 on:
   workflow_dispatch:
   push:
-    tags: ["desktop-v*"]
+    tags: ["v*"]
 
 permissions:
   contents: write
@@ -26,8 +28,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.c.outputs.build }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # a release made (and tested) on a Line computer already has the desktop
+          # files: then the tag builds nothing and changes nothing
+          if [ "$GITHUB_REF_TYPE" = tag ] && gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+               --json assets --jq '.assets[].name' 2>/dev/null | grep -q -- '-Setup-x64\.exe$'; then
+            echo "::notice::release $GITHUB_REF_NAME already has the desktop files: nothing to build"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build ${{ matrix.platform }}
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
@@ -54,7 +78,7 @@ jobs:
             *) echo "EDITION=main" >> "$GITHUB_ENV" ;;
           esac
           echo "FIREFOX_VERSION=$FIREFOX_VERSION" >> "$GITHUB_ENV"
-          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "desktop-v$LINEBROWSER_VERSION" ]; then
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$LINEBROWSER_VERSION" ]; then
             echo "::error::tag ${GITHUB_REF_NAME} does not match desktop/version.env ($LINEBROWSER_VERSION)"; exit 1
           fi
 
@@ -130,9 +154,9 @@ jobs:
 
   release:
     name: Release
-    needs: build
+    needs: [check, build]
     # a failed Legacy build does not stop the main release (it is then left out)
-    if: github.ref_type == 'tag' && !cancelled()
+    if: github.ref_type == 'tag' && needs.check.outputs.build == 'true' && !cancelled()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -175,7 +199,7 @@ jobs:
           if [ -d upd/update/legacy ]; then rm -rf main/desktop/update/legacy; cp -r upd/update/legacy main/desktop/update/; fi
           echo "FEED=1" >> "$GITHUB_ENV"
 
-      - name: GitHub release (not "latest")
+      - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -183,9 +207,12 @@ jobs:
           cd files && sha256sum * > SHA256SUMS && cd ..
           sed "s/@VERSION@/$LINEBROWSER_VERSION/g; s/@GECKO@/$FIREFOX_VERSION/g" \
             main/desktop/release-notes.md > notes.md
-          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
-            --title "Line Browser $LINEBROWSER_VERSION for Windows and Linux" \
-            --notes-file notes.md --latest=false
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" files/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" \
+              --title "Line Browser $LINEBROWSER_VERSION" --notes-file notes.md
+          fi
 
       - name: Publish the update feed
         if: env.FEED == '1'
@@ -194,5 +221,5 @@ jobs:
           git config user.name "line-inc"
           git config user.email "337485568+line-inc@users.noreply.github.com"
           git add desktop/update
-          git commit -m "Desktop update feed: Line Browser ${GITHUB_REF_NAME#desktop-v}"
+          git commit -m "Desktop update feed: Line Browser ${GITHUB_REF_NAME#v}"
           git push origin main

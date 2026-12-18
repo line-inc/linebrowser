@@ -81,22 +81,28 @@ self-made certificate SmartScreen still shows "Unknown publisher".
 
 Made like Line Browser for Android: GitHub releases are the source of truth.
 
-1. A release is the tag `desktop-vX.Y.Z` (it never becomes the repository's "latest"
-   release — that one is for the Android app).
-2. The release workflow builds both platforms, makes a complete update (MAR) for each,
-   signs it with the Line Browser key and verifies the signature, attaches everything to
-   the release, and commits `desktop/update/release/<platform>/update.xml` to `main`.
-3. Installed browsers read that feed every 12 hours
-   (`raw.githubusercontent.com/line-inc/linebrowser/main/desktop/update/…`), download the
-   MAR from the release, check its SHA-512 and signature, and install it on the next start.
+1. A release is the tag `vX.Y.Z`, one release per version for every platform (Windows,
+   Linux, the Legacy edition, the Android `.apk` and the iOS `.ipa`). It is the
+   repository's "latest" release, which the Android app checks.
+2. The release workflow builds the desktop platforms, makes a complete update (MAR) for
+   each, signs it with the Line Browser key and verifies the signature, attaches everything
+   to the release, and commits `desktop/update/release/<platform>/update.xml` to `main`.
+3. The **Pages** workflow publishes `desktop/update` at
+   `https://line-inc.github.io/linebrowser/update/…` (with the download page and
+   `install.sh`). Installed browsers read that feed every 12 hours, download the MAR from
+   the release, check its SHA-512 and signature, and install it on the next start.
    After the update, the release notes open once in a background tab.
+
+The browser shows the Line Browser version everywhere (About, Settings, about:line,
+about:support, Windows "Apps & features"); Gecko keeps its own version inside, because
+add-ons, websites and the updater compare it.
 
 ## Making a release
 
 1. Change `LINEBROWSER_VERSION` in `version.env` (and `FIREFOX_VERSION` +
    `FIREFOX_SHA512` for a new Firefox release; the patches may need refreshing).
-2. Commit, then tag and push: `git tag desktop-v1.0.1 && git push origin desktop-v1.0.1`.
-3. The **Desktop** workflow does the rest (about 3–5 hours).
+2. Commit, then tag and push: `git tag v1.0.5 && git push origin v1.0.5`.
+3. The **Desktop** workflow does the rest (about 3–5 hours), then **Pages** publishes the feed.
 
 The repository secret `LINEBROWSER_MAR_KEY` must hold the private update key (PEM).
 
