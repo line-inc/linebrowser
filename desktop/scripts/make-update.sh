@@ -41,6 +41,19 @@ esac
 APP="$W/linebrowser"
 ini() { sed -n "s/^$1=//p" "$APP/application.ini" | tr -d '\r' | head -1; }
 GECKO=$(ini Version) BUILDID=$(ini BuildID)
+# The running browser reports the build ID compiled into libxul, and the update
+# check compares against that one. A rebuild that only relinks some files can
+# leave application.ini newer than libxul: then the feed would offer the same
+# version again and again. So the ID in libxul wins.
+for lib in "$APP/libxul.so" "$APP/xul.dll"; do
+  if [ -f "$lib" ]; then
+    COMPILED=$(grep -aoE "${BUILDID%??????}[0-9]{6}" "$lib" | sort | uniq -c | sort -rn | awk 'NR==1{print $2}')
+    if [ -n "$COMPILED" ] && [ "$COMPILED" != "$BUILDID" ]; then
+      echo "note: application.ini says $BUILDID, libxul was built as $COMPILED: using $COMPILED" >&2
+      BUILDID=$COMPILED
+    fi
+  fi
+done
 echo "Line Browser $LINEBROWSER_VERSION ($PLATFORM), Gecko $GECKO, build $BUILDID"
 
 # 1. complete MAR, unsigned (Mozilla's own packaging script)
