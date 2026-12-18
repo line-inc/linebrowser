@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: write
+  actions: write  # start the Pages workflow after a new update feed
 
 concurrency:
   group: desktop-${{ github.ref }}
@@ -216,6 +217,8 @@ jobs:
 
       - name: Publish the update feed
         if: env.FEED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd main
           git config user.name "line-inc"
@@ -223,3 +226,5 @@ jobs:
           git add desktop/update
           git commit -m "Desktop update feed: Line Browser ${GITHUB_REF_NAME#v}"
           git push origin main
+          # a push made with the workflow token starts no workflow: publish the feed
+          gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"

@@ -6,15 +6,11 @@
 name: Pages
 
 on:
+  # also started by the Desktop workflow after it commits a new feed
   workflow_dispatch:
   push:
     branches: [main]
     paths: ["pages/**", "desktop/update/**", "desktop/install.sh", "logo.png", ".github/workflows/pages.yml"]
-  # the Desktop workflow commits the new feed with the workflow token, which
-  # starts no other workflow: publish again when it is done
-  workflow_run:
-    workflows: [Desktop]
-    types: [completed]
 
 permissions:
   contents: read
