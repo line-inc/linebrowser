@@ -34,6 +34,8 @@ cp "$HERE/branding/linebrowser/locales/en-US/"* "$BR/locales/en-US/"
 cp "$HERE/branding/linebrowser/content/aboutDialog.css" "$BR/content/aboutDialog.css"
 # Line Browser's default settings take the place of the branding prefs
 cp "$HERE/branding/linebrowser/pref/linebrowser.js" "$BR/pref/firefox-branding.js"
+# the Legacy edition adds its settings for old computers (fewer disk writes, unload tabs sooner)
+[ "$EDITION" = legacy ] && cat "$HERE/branding/linebrowser/pref/legacy.js" >> "$BR/pref/firefox-branding.js"
 cp "$HERE/branding/linebrowser/branding.nsi" "$BR/branding.nsi"
 sh "$HERE/scripts/render-artwork.sh" "$HERE/branding/source" "$BR"
 # the fox illustrations ("Kit") become Line pictures
