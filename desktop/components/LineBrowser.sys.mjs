@@ -33,7 +33,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const PREF_FIRSTRUN = "linebrowser.firstrun.done";
 const PREF_SETUP = "linebrowser.setup.done";
-const PREF_VERSION = "linebrowser.version"; // set by distribution.ini
+// default pref from the browser package (prepare.sh): updates replace it, unlike
+// distribution/distribution.ini, which Mozilla updates never touch
+const PREF_VERSION = "linebrowser.appVersion";
 const PREF_LAST_VERSION = "linebrowser.lastSeenVersion";
 const PREF_LAST_GECKO = "linebrowser.lastGeckoVersion";
 const RELEASES = "https://github.com/line-inc/linebrowser/releases";

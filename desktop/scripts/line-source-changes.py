@@ -132,7 +132,7 @@ edit("browser/locales/en-US/browser/aboutDialog.ftl", [
 edit("browser/base/content/aboutDialog.js", [
     # Show the Line version (1.0.0), not the Gecko version.
     (r'version: AppConstants\.MOZ_APP_VERSION_DISPLAY,',
-     'version: Services.prefs.getStringPref("linebrowser.version", AppConstants.MOZ_APP_VERSION_DISPLAY),'),
+     'version: Services.prefs.getStringPref("linebrowser.appVersion", AppConstants.MOZ_APP_VERSION_DISPLAY),'),
     # Don't show the internal distribution id line.
     (r'if \(!distroId\.startsWith\("mozilla-"\) \|\| distroAbout\)',
      'if (!distroId.startsWith("mozilla-") && !distroId.startsWith("ro.lineinc."))'),
@@ -466,11 +466,16 @@ print(f"line-source-changes: Firefox colours made green in {_recoloured} files")
 _line_version = next(l.split("=", 1)[1].strip()
                      for l in (Path(__file__).resolve().parent.parent / "version.env").read_text().splitlines()
                      if l.startswith("LINEBROWSER_VERSION="))
-_LINE_VERSION_JS = 'Services.prefs.getStringPref("linebrowser.version", AppConstants.MOZ_APP_VERSION_DISPLAY)'
+_LINE_VERSION_JS = 'Services.prefs.getStringPref("linebrowser.appVersion", AppConstants.MOZ_APP_VERSION_DISPLAY)'
+# (trees prepared before 1.0.4 read "linebrowser.version", which only
+# distribution.ini set: Mozilla updates never replace that file)
+for _f in ("browser/base/content/aboutDialog.js", "browser/components/preferences/config/about-firefox.mjs",
+           "browser/components/preferences/main.js", "toolkit/content/aboutSupport.js"):
+    edit(_f, [(r'getStringPref\("linebrowser\.version"', 'getStringPref("linebrowser.appVersion"')], optional=True)
 _prefs_files = [f for f in ("browser/components/preferences/config/about-firefox.mjs",  # 153
                             "browser/components/preferences/main.js")                    # 115
                 if (SRC / f).is_file()
-                and re.search(r"let version = (AppConstants\.MOZ_APP_VERSION_DISPLAY|Services\.prefs\.getStringPref\(\"linebrowser\.version\")",
+                and re.search(r"let version = (AppConstants\.MOZ_APP_VERSION_DISPLAY|Services\.prefs\.getStringPref\(\"linebrowser\.(?:appVersion|version)\")",
                               (SRC / f).read_text(encoding="utf-8"))]
 if not _prefs_files:
     failed.append("Settings > updates: version line not found")
