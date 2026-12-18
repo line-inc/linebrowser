@@ -1,0 +1,56 @@
+# Line Browser for iOS: builds an unsigned .ipa on a GitHub Mac (for AltStore,
+# Sideloadly and other sideloading tools that sign it with your own Apple ID).
+# When the release v<MARKETING_VERSION> exists, the .ipa is added to it;
+# otherwise it is kept as a workflow artifact.
+name: iOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [iOS, ios]
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        run: |
+          V=$(sed -n 's/^ *MARKETING_VERSION: *//p' project.yml | head -1)
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "Line Browser for iOS $V"
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project LineBrowser.xcodeproj -scheme LineBrowser -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -40
+          test -d build/Build/Products/Release-iphoneos/LineBrowser.app
+
+      - name: Package the .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/LineBrowser.app out/Payload/
+          cd out && zip -qr "LineBrowser-$VERSION-iOS.ipa" Payload && rm -rf Payload && ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: out/
+          retention-days: 14
+
+      - name: Add to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "out/LineBrowser-$VERSION-iOS.ipa" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            echo "::notice::no release v$VERSION yet: the .ipa is in the workflow artifacts"
+          fi
