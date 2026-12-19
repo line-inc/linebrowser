@@ -502,6 +502,38 @@ if _ver.is_file():
 else:
     failed.append("browser/app/module.ver: file missing")
 
+# Windows installer: a License Agreement page after Welcome, like other Windows
+# programs. Accept / Do not accept radio buttons; Next stays off until Accept.
+# license.txt comes from the branding folder (prepare.sh copies it there).
+edit("browser/installer/windows/Makefile.in", [
+    (r'^(BRANDING_FILES = \\\n\tbranding\.nsi \\\n)(?!\tlicense\.txt)', r'\g<1>\tlicense.txt \\\n',
+     '\tlicense.txt \\\n'),
+])
+edit("browser/installer/windows/nsis/installer.nsi", [
+    (r'^(!insertmacro MUI_PAGE_WELCOME\n)', r'''\g<1>
+; Line Browser: License Agreement page
+!define MUI_PAGE_HEADER_TEXT "License Agreement"
+!define MUI_PAGE_HEADER_SUBTEXT "Please read the license terms before you install Line Browser."
+!define MUI_LICENSEPAGE_TEXT_TOP "Press Page Down or scroll to see the rest of the agreement."
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "If you accept the terms, select the first option and click Next. You must accept the agreement to install Line Browser."
+!define MUI_LICENSEPAGE_RADIOBUTTONS
+!define MUI_LICENSEPAGE_RADIOBUTTONS_TEXT_ACCEPT "I &accept the terms of the License Agreement"
+!define MUI_LICENSEPAGE_RADIOBUTTONS_TEXT_DECLINE "I &do not accept the terms of the License Agreement"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE preLineLicense
+!insertmacro MUI_PAGE_LICENSE "license.txt"
+''', '; Line Browser: License Agreement page'),
+    (r'^(Function leaveWelcome\n)', r'''Function preLineLicense
+  StrCpy $PageName "License"
+  ; same header text colour fix as the Options page
+  GetDlgItem $0 $HWNDPARENT 1037
+  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
+  GetDlgItem $0 $HWNDPARENT 1038
+  SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW
+FunctionEnd
+
+\g<1>''', 'Function preLineLicense'),
+])
+
 if failed:
     print("line-source-changes: FAILED", *failed, sep="\n  ")
     sys.exit(1)

@@ -19,9 +19,9 @@ pref("startup.homepage_override_url", "");
 pref("startup.homepage_welcome_url", "");
 pref("startup.homepage_welcome_url.additional", "");
 pref("devtools.selfxss.count", 5);
-// "Learn more" and Help links open Line Browser's help page, not Mozilla's
+// "Learn more" and Help links open the LineBrowser page of Line Support, not Mozilla's
 // (the topic name becomes the #anchor on the page)
-pref("app.support.baseURL", "https://lineinc.ro/help.html#");
+pref("app.support.baseURL", "https://support.lineinc.ro/linebrowser/#");
 // Feedback goes to Line Browser's GitHub issues
 pref("app.feedback.baseURL", "https://github.com/line-inc/linebrowser/issues");
 

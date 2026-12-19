@@ -6,7 +6,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: data:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: data: https://lineinc.ro; style-src chrome: resource: 'unsafe-inline'; object-src 'none'">
   <meta name="color-scheme" content="dark">
   <title>Line Browser</title>
   <link rel="icon" href="chrome://branding/content/about-logo.svg">
@@ -28,6 +28,20 @@
     @keyframes wiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(5deg); } }
     @media (prefers-reduced-motion: reduce) { .mascot.wiggle { animation: none; } }
     .dash-note { text-align: center; opacity: .7; font-size: .9em; margin: 0; }
+    .profile { display: flex; align-items: center; gap: 1rem; padding-bottom: .6rem; }
+    .profile small { display: block; opacity: .7; font-size: .85em; }
+    .avatar { width: 64px; height: 64px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; overflow: hidden; flex-shrink: 0;
+              background: var(--green, #39c653); color: #04120a; font: 700 1.6rem/1 inherit; display: grid; place-items: center; }
+    .avatar img, .preset img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar:focus-visible, .preset:focus-visible { outline: 2px solid var(--green, #39c653); outline-offset: 3px; }
+    .picker { border-top: 1px solid var(--line, #243028); padding-top: .4rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: .6rem; padding: .4rem 0; }
+    .preset { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; border: 2px solid transparent; padding: 0; cursor: pointer; background: #1a221c; }
+    .preset:hover { border-color: var(--green, #39c653); }
+    .staff { display: flex; align-items: center; gap: .35rem; font-size: .85em; font-weight: 600; color: #3fc35e; }
+    .staff[hidden] { display: none; }
+    .staff svg { width: 1em; height: 1em; fill: #1a8f3a; flex: none; }
+    .staff .tick { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   </style>
   <script src="chrome://browser/content/linebrowser/line.js" type="module"></script>
 </head>
@@ -62,6 +76,23 @@
 
       <div class="card" id="account">
         <h2>Line account</h2>
+        <div class="profile" id="profile" hidden>
+          <button class="avatar" id="profile-pic" type="button" aria-label="Change picture"></button>
+          <div class="grow"><b id="profile-name"></b><span id="profile-staff" class="staff" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l1.9 1.4 2.3-.2.8 2.2 2 1.2-.6 2.3.9 2.1-1.7 1.6-.3 2.3-2.3.4-1.5 1.8L8 14.8l-2.1.9-1.5-1.8-2.3-.4-.3-2.3L.1 9.6 1 7.5.4 5.2l2-1.2.8-2.2 2.3.2z"/><path class="tick" d="M4.8 8.2l2.1 2.1 4.3-4.4"/></svg><span id="profile-staff-title"></span></span><small id="profile-email"></small></div>
+          <button class="action" id="change-pic" type="button">Change picture</button>
+        </div>
+        <div class="picker" id="picker" hidden>
+          <p class="status">The same picture on lineinc.ro, Line Community and LineOS.</p>
+          <div class="presets" id="presets" role="group" aria-label="LineOS pictures"></div>
+          <div class="inline" style="flex-wrap:wrap">
+            <button class="action" id="pick-file" type="button">Choose from folder…</button>
+            <button class="action" id="remove-pic" type="button">Remove picture</button>
+            <button class="action" id="close-picker" type="button">Close</button>
+            <input type="file" id="pic-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          </div>
+          <p class="status" id="picker-status" role="status"></p>
+        </div>
+        <div class="pick-row" id="twofa-row"><span class="grow" id="twofa-text"></span><button class="action" id="twofa-button" type="button">Security</button></div>
         <p class="status" id="account-info"></p>
         <div class="inline" id="account-actions"></div>
       </div>
@@ -73,6 +104,17 @@
         <div class="feature" style="margin-top:.7rem"><span class="icon">⏩</span><div><b>Video speed</b><span>On any video: S slower, D faster, R reset (when not typing).</span></div></div>
         <div class="feature" style="margin-top:.7rem"><span class="icon">🌗</span><div><b>Dark pages</b><span>Make any website dark, per site.</span></div></div>
         <div class="feature" style="margin-top:.7rem"><span class="icon">🧼</span><div><b>Clean links</b><span>Right-click a link → "Copy clean link" removes trackers like utm_ and fbclid.</span></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Help and community</h2>
+        <p class="status">Guides for LineBrowser, LineOS and your Line account, and what every LINE-XXXX error code means. Ask other people and the Line Inc. team on Line Community.</p>
+        <div class="inline" style="flex-wrap:wrap">
+          <a class="action" href="https://support.lineinc.ro/">Line Support</a>
+          <a class="action" href="https://support.lineinc.ro/errors/">LINE error codes</a>
+          <a class="action" href="https://community.lineinc.ro/">Line Community</a>
+          <a class="action" href="https://support.lineinc.ro/contact.html">Contact Line Support</a>
+        </div>
       </div>
 
       <div class="card">
@@ -91,7 +133,7 @@
           <a class="action" href="https://github.com/line-inc/linebrowser/blob/main/PRIVACY.md">Privacy Policy</a>
           <a class="action" href="https://github.com/line-inc/linebrowser/blob/main/TERMS.md">Terms of Use</a>
           <a class="action" href="https://github.com/line-inc/linebrowser">Source code</a>
-          <a class="action" href="https://github.com/line-inc/linebrowser/issues">Report a problem</a>
+          <a class="action" href="https://github.com/line-inc/linebrowser/issues">Report a bug on GitHub</a>
           <a class="action" href="https://discord.gg/w4F7QAuHBf">Discord</a>
           <a class="action" href="https://lineinc.ro/">lineinc.ro</a>
         </div>

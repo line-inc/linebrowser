@@ -69,6 +69,21 @@ const RO = {
   "Check spelling": "Verificare ortografică", "In text boxes on websites": "În casetele de text de pe site-uri",
   "Cancel": "Anulează", "Manage account": "Gestionează contul", "Open the page again": "Deschide din nou pagina",
   "On lineinc.ro, check that this code is shown, then approve it: ": "Pe lineinc.ro, verifică dacă apare acest cod și aprobă-l: ",
+  "Profile picture": "Poza de profil", "Change picture": "Schimbă poza", "Choose from folder…": "Alege din folder…",
+  "Remove picture": "Scoate poza", "Close": "Închide", "LineOS pictures": "Poze LineOS",
+  "The same picture on lineinc.ro, Line Community and LineOS.": "Aceeași poză pe lineinc.ro, Line Community și LineOS.",
+  "2-step verification is on.": "Verificarea în doi pași este pornită.",
+  "Line Inc. staff": "Echipa Line Inc.",
+  "2-step verification is off. Turn it on so that a password alone is not enough to sign in.":
+    "Verificarea în doi pași este oprită. Pornește-o ca parola singură să nu fie de ajuns pentru conectare.",
+  "Security": "Securitate", "Turn on 2-step verification": "Pornește verificarea în doi pași",
+  "That file is not a picture Line can use. Use JPG, PNG or WebP.": "Fișierul nu e o poză pe care Line o poate folosi. Folosește JPG, PNG sau WebP.",
+  "The picture is too big (more than 8 MB).": "Poza este prea mare (peste 8 MB).",
+  "Help and community": "Ajutor și comunitate", "Line Support": "Line Support", "Line Community": "Line Community",
+  "LINE error codes": "Coduri de eroare LINE", "Contact Line Support": "Contactează Line Support",
+  "Report a bug on GitHub": "Raportează o eroare pe GitHub",
+  "Guides for LineBrowser, LineOS and your Line account, and what every LINE-XXXX error code means. Ask other people and the Line Inc. team on Line Community.":
+    "Ghiduri pentru LineBrowser, LineOS și contul Line, plus ce înseamnă fiecare cod de eroare LINE-XXXX. Întreabă alți utilizatori și echipa Line Inc. pe Line Community.",
   "Sign in with Line account": "Conectare cu contul Line", "Sign out": "Deconectare", "Sync now": "Sincronizează acum",
   "Shh… Dash fell asleep. Click him to wake him up.": "Ssst… Dash a adormit. Dă clic pe el ca să-l trezești.",
   "Burn Data: delete history, cookies, site data and cache, and close every tab?":
@@ -79,6 +94,7 @@ const RO_PATTERNS = [
   [/^Signed in as (.+?)\. Theme, search engine, layout and privacy settings sync with your other computers\. Last sync: (.+)\.$/,
    "Conectat ca $1. Tema, motorul de căutare, aspectul și setările de confidențialitate se sincronizează cu celelalte calculatoare. Ultima sincronizare: $2."],
   [/^Sync failed: /, "Sincronizarea a eșuat: "],
+  [/^The picture could not be changed: /, "Poza nu a putut fi schimbată: "],
   [/^lineinc\.ro could not be reached: /, "lineinc.ro nu răspunde: "],
   [/^The sign-in was denied on lineinc\.ro\. ?/, "Conectarea a fost refuzată pe lineinc.ro. "],
   [/^The code expired before it was approved\. Try again\. ?/, "Codul a expirat înainte să fie aprobat. Încearcă din nou. "],
@@ -375,6 +391,7 @@ function renderAccount() {
     if (LineAccount.lastError == "offline") {
       info.textContent += " (lineinc.ro could not be reached; it will try again.)";
     }
+    renderProfile();
     actions.replaceChildren(
       button("Sync now", async (e) => {
         e.target.disabled = true;
@@ -384,6 +401,7 @@ function renderAccount() {
       button("Manage account", () => win.openTrustedLinkIn("https://lineinc.ro/account.html", "tab")),
       button("Sign out", () => LineAccount.signOut()));
   } else if (p) {
+    $("profile").hidden = true;
     info.replaceChildren("On lineinc.ro, check that this code is shown, then approve it: ");
     let code = document.createElement("b");
     code.className = "code";
@@ -393,6 +411,7 @@ function renderAccount() {
       button("Open the page again", () => win.openTrustedLinkIn(p.url, "tab")),
       button("Cancel", () => LineAccount.cancelSignIn()));
   } else {
+    $("profile").hidden = true;
     let messages = {
       denied: "The sign-in was denied on lineinc.ro.",
       expired: "The code expired before it was approved. Try again.",
@@ -407,6 +426,89 @@ function renderAccount() {
     }));
   }
 }
+// Profile picture: the same on lineinc.ro, Line Community and LineOS
+function initials(a) {
+  return ((a.name || a.email || "L").trim()[0] || "L").toUpperCase();
+}
+function renderProfile() {
+  let a = LineAccount.account;
+  let box = $("profile");
+  box.hidden = false;
+  let pic = $("profile-pic");
+  if (a.avatar) {
+    let img = document.createElement("img");
+    img.src = a.avatar;
+    img.alt = "";
+    img.addEventListener("error", () => pic.replaceChildren(initials(a)));
+    pic.replaceChildren(img);
+  } else {
+    pic.replaceChildren(initials(a));
+  }
+  $("profile-name").textContent = a.name || a.email;
+  $("profile-email").textContent = a.email;
+  $("profile-staff").hidden = !a.staff;
+  $("profile-staff-title").textContent = a.staffTitle || tr("Line Inc. staff");
+  $("twofa-text").textContent = tr(a.twofa ? "2-step verification is on." :
+    "2-step verification is off. Turn it on so that a password alone is not enough to sign in.");
+  $("twofa-button").textContent = tr(a.twofa ? "Security" : "Turn on 2-step verification");
+}
+async function changeAvatar(what) {
+  let status = $("picker-status");
+  status.textContent = "";
+  status.className = "status";
+  $("picker").inert = true;
+  try {
+    await LineAccount.setAvatar(what);
+    $("picker").hidden = true;
+  } catch (err) {
+    let known = { bad_image: "That file is not a picture Line can use. Use JPG, PNG or WebP.",
+                  too_large: "The picture is too big (more than 8 MB)." };
+    status.textContent = tr(known[err.message] || "The picture could not be changed: " + (err.message || err));
+    status.className = "status err";
+  }
+  $("picker").inert = false;
+}
+async function openPicker() {
+  let picker = $("picker");
+  picker.hidden = !picker.hidden;
+  if (picker.hidden || $("presets").childElementCount) {
+    return;
+  }
+  for (let p of await LineAccount.avatarPresets().catch(() => [])) {
+    let b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset";
+    b.title = p.id[0].toUpperCase() + p.id.slice(1);
+    b.setAttribute("aria-label", b.title);
+    let img = document.createElement("img");
+    img.src = p.url;
+    img.alt = "";
+    b.append(img);
+    b.addEventListener("click", () => changeAvatar({ preset: p.id }));
+    $("presets").append(b);
+  }
+}
+$("change-pic").addEventListener("click", openPicker);
+$("profile-pic").addEventListener("click", openPicker);
+$("pick-file").addEventListener("click", () => $("pic-file").click());
+$("pic-file").addEventListener("change", async (e) => {
+  let f = e.target.files[0];
+  e.target.value = "";
+  if (!f) {
+    return;
+  }
+  if (f.size > 8 * 1024 * 1024) {
+    $("picker-status").textContent = tr("The picture is too big (more than 8 MB).");
+    $("picker-status").className = "status err";
+    return;
+  }
+  changeAvatar({ file: { bytes: new Uint8Array(await f.arrayBuffer()), type: f.type || "image/jpeg" } });
+});
+$("remove-pic").addEventListener("click", () => changeAvatar({ remove: true }));
+$("close-picker").addEventListener("click", () => { $("picker").hidden = true; });
+$("twofa-button").addEventListener("click", () => win.openTrustedLinkIn("https://lineinc.ro/account.html#security", "tab"));
+LineAccount.refreshProfile().catch(() => {});
+
 const accountObserver = { observe: renderAccount };
 Services.obs.addObserver(accountObserver, "linebrowser-account-changed");
 window.addEventListener("unload", () => Services.obs.removeObserver(accountObserver, "linebrowser-account-changed"));
