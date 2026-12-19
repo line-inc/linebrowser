@@ -1,15 +1,17 @@
 # Code signing policy
 
-Line Browser for Windows is going to be signed through **SignPath**:
+Line Browser for Windows is **not signed yet**, so Windows can show an "unknown
+publisher" warning when you install it. Download it only from
+[our releases](https://github.com/line-inc/linebrowser/releases).
 
-> Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+The rules below apply once we have a signing certificate.
 
-## What is signed
+## What will be signed
 
 Only files built by GitHub Actions from this public repository
-(`.github/workflows/desktop.yml`) are signed: `linebrowser.exe`, its DLLs and the
-`LineBrowser-*-Setup-*.exe` installers. Nothing built on a personal computer is
-ever signed, and no file from another project is signed as ours.
+(`.github/workflows/desktop.yml`) will be signed: `linebrowser.exe`, its DLLs and the
+`LineBrowser-*-Setup-*.exe` installers. Nothing built on a personal computer
+will be signed, and no file from another project will be signed as ours.
 
 ## Team roles
 
@@ -18,7 +20,7 @@ ever signed, and no file from another project is signed as ours.
 | Committers and reviewers | members of the [line-inc](https://github.com/line-inc) GitHub organisation |
 | Approvers (every signing request) | the Line Inc. board |
 
-Every member uses two-factor authentication on GitHub and SignPath.
+Every member uses two-factor authentication on GitHub.
 
 ## Privacy
 
