@@ -1,0 +1,25 @@
+pkgbase = linebrowser-bin
+	pkgdesc = A private web browser by Line Inc., built on Mozilla Gecko
+	pkgver = 1.0.4
+	pkgrel = 1
+	url = https://lineinc.ro/downloads.html
+	arch = x86_64
+	license = MPL-2.0
+	depends = gtk3
+	depends = libxt
+	depends = nss
+	depends = alsa-lib
+	depends = dbus-glib
+	depends = ttf-font
+	optdepends = libpulse: PulseAudio sound
+	optdepends = ffmpeg: more video formats
+	provides = linebrowser
+	conflicts = linebrowser
+	options = !strip
+	options = !debug
+	source = https://github.com/line-inc/linebrowser/releases/download/v1.0.4/linebrowser-1.0.4-linux-x86_64.tar.xz
+	source = linebrowser.desktop
+	sha256sums = 6b89bdc2c1630e838738e113629df627cbb81348cf0e9e45def3b83cc51ddfd7
+	sha256sums = SKIP
+
+pkgname = linebrowser-bin

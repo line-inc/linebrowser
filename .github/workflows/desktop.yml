@@ -117,6 +117,9 @@ jobs:
           # without it the Windows files are not signed
           SIGN_PFX_B64: ${{ secrets.LINEBROWSER_WIN_CERT_PFX }}
           SIGN_PASSWORD: ${{ secrets.LINEBROWSER_WIN_CERT_PASSWORD }}
+          # optional: Microsoft Store identity (Partner Center > Product identity)
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
         run: |
           SIGN_ARGS=""
           if [ -n "$SIGN_PFX_B64" ] && [ "${{ matrix.platform }}" != linux64 ]; then
@@ -125,7 +128,7 @@ jobs:
             export LINEBROWSER_SIGN_PASSWORD="$SIGN_PASSWORD"
           fi
           docker run --rm -v "$HOME/lb/src:/src" -v "$HOME/lb/mozbuild:/home/builder/.mozbuild" \
-            -v "$PWD/desktop:/desktop:ro" $SIGN_ARGS linebrowser-build \
+            -v "$PWD/desktop:/desktop:ro" $SIGN_ARGS -e MSIX_IDENTITY_NAME -e MSIX_PUBLISHER linebrowser-build \
             sh /desktop/scripts/build.sh /src ${{ matrix.platform }} 4
           rm -rf "$HOME/lb/sign"
 
@@ -139,7 +142,8 @@ jobs:
               cp "$D/linebrowser-update-tools.tar.xz" out/ ;;
             win64)
               cp "$D"/linebrowser-*.zip "out/linebrowser-$V-windows-x64.zip"
-              cp "$D"/linebrowser-*.installer.exe "out/LineBrowser-$V-Setup-x64.exe" ;;
+              cp "$D"/linebrowser-*.installer.exe "out/LineBrowser-$V-Setup-x64.exe"
+              [ -f "$D/linebrowser-store.msix" ] && cp "$D/linebrowser-store.msix" "out/LineBrowser-$V-Store-x64.msix" || true ;;
             legacy-win64|legacy-win32)
               A=${{ matrix.platform }}; A=${A#legacy-win}; A=$([ "$A" = 64 ] && echo x64 || echo x86)
               cp "$D"/linebrowser-*.zip "out/linebrowser-$V-legacy-windows-$A.zip"

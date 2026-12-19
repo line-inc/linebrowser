@@ -1,0 +1,37 @@
+{
+    "version": "1.0.4",
+    "description": "A private web browser by Line Inc., built on Mozilla Gecko.",
+    "homepage": "https://lineinc.ro/downloads.html",
+    "license": "MPL-2.0",
+    "notes": "Your profile is kept in $persist_dir\\profile, so it survives updates.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/line-inc/linebrowser/releases/download/v1.0.4/linebrowser-1.0.4-windows-x64.zip",
+            "hash": "45a055693dcceb25d81cdbf32241a16ef3f88a8c1d3052958a8b7053cdcf3187"
+        },
+        "32bit": {
+            "url": "https://github.com/line-inc/linebrowser/releases/download/v1.0.4/linebrowser-1.0.4-legacy-windows-x86.zip",
+            "hash": "b2ce1b8023549d8590dd787cfd7a58e6a137b041df0de331409bf5034d6f9427"
+        }
+    },
+    "extract_dir": "linebrowser",
+    "bin": [["linebrowser.exe", "linebrowser", "-profile \"$persist_dir\\profile\""]],
+    "shortcuts": [["linebrowser.exe", "Line Browser", "-profile \"$persist_dir\\profile\""]],
+    "persist": "profile",
+    "checkver": {
+        "github": "https://github.com/line-inc/linebrowser"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/line-inc/linebrowser/releases/download/v$version/linebrowser-$version-windows-x64.zip"
+            },
+            "32bit": {
+                "url": "https://github.com/line-inc/linebrowser/releases/download/v$version/linebrowser-$version-legacy-windows-x86.zip"
+            }
+        },
+        "hash": {
+            "url": "https://github.com/line-inc/linebrowser/releases/download/v$version/SHA256SUMS"
+        }
+    }
+}

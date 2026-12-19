@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ro.lineinc.LineBrowser</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <name>Line Browser</name>
+  <summary>A private web browser by Line Inc.</summary>
+  <summary xml:lang="ro">Un browser privat făcut de Line Inc.</summary>
+  <developer id="ro.lineinc">
+    <name>Line Inc.</name>
+  </developer>
+  <description>
+    <p>Line Browser is a private web browser built on Mozilla Gecko. It blocks trackers, sends nothing to advertisers and can sync its theme, search engine and privacy settings with a free Line account.</p>
+    <p xml:lang="ro">Line Browser este un browser privat construit pe Mozilla Gecko. Blochează urmăritorii, nu trimite nimic agențiilor de reclame și își poate sincroniza tema, motorul de căutare și setările de confidențialitate cu un cont Line gratuit.</p>
+  </description>
+  <launchable type="desktop-id">ro.lineinc.LineBrowser.desktop</launchable>
+  <url type="homepage">https://lineinc.ro/downloads.html</url>
+  <url type="help">https://support.lineinc.ro/linebrowser/</url>
+  <url type="bugtracker">https://github.com/line-inc/linebrowser/issues</url>
+  <url type="vcs-browser">https://github.com/line-inc/linebrowser</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>about:line, where you pick colours, tab shape and theme</caption>
+      <image>https://lineinc.ro/images/products/linebrowser-aboutline.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <provides><binary>linebrowser</binary></provides>
+  <categories><category>Network</category><category>WebBrowser</category></categories>
+  <releases>
+    <release version="1.0.4" date="2026-12-18">
+      <url type="details">https://github.com/line-inc/linebrowser/releases/tag/v1.0.4</url>
+    </release>
+  </releases>
+</component>
