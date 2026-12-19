@@ -40,6 +40,18 @@ fi
 if [ -n "$SIGN" ]; then
     sh "$SIGN" "obj-linebrowser-$PLATFORM"/dist/linebrowser-*.installer.exe
 fi
+# Microsoft Store: an MSIX package (the Store signs it as the publisher, so
+# Windows shows no warning). Only when the Store identity is given, from Partner
+# Center > Product identity: MSIX_IDENTITY_NAME and MSIX_PUBLISHER ("CN=...").
+# A failure here never stops the normal release.
+if [ "$PLATFORM" = win64 ] && [ -n "${MSIX_IDENTITY_NAME:-}" ] && [ -n "${MSIX_PUBLISHER:-}" ]; then
+    D="obj-linebrowser-$PLATFORM/dist"
+    ./mach --no-interactive repackage msix --input "$(ls "$D"/linebrowser-*.zip | head -1)" \
+        --arch x86_64 --channel official --vendor "Line Inc." \
+        --identity-name "$MSIX_IDENTITY_NAME" --publisher "$MSIX_PUBLISHER" \
+        --publisher-display-name "Line Inc." --output "$D/linebrowser-store.msix" \
+        || echo "WARNING: MSIX package for the Microsoft Store failed" >&2
+fi
 # The Linux build also gives the tools that make signed updates (make-update.sh)
 if [ "$PLATFORM" = linux64 ]; then
     D="obj-linebrowser-$PLATFORM/dist"; T="$D/update-tools"

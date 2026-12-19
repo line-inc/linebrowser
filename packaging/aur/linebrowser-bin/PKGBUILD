@@ -1,0 +1,33 @@
+# Maintainer: Line Inc. <contact at lineinc dot ro>
+pkgname=linebrowser-bin
+pkgver=1.0.4
+pkgrel=1
+pkgdesc="A private web browser by Line Inc., built on Mozilla Gecko"
+arch=('x86_64')
+url="https://lineinc.ro/downloads.html"
+license=('MPL-2.0')
+depends=('gtk3' 'libxt' 'nss' 'alsa-lib' 'dbus-glib' 'ttf-font')
+optdepends=('libpulse: PulseAudio sound' 'ffmpeg: more video formats')
+provides=('linebrowser')
+conflicts=('linebrowser')
+options=('!strip' '!debug')
+source=("https://github.com/line-inc/linebrowser/releases/download/v${pkgver}/linebrowser-${pkgver}-linux-x86_64.tar.xz"
+        "linebrowser.desktop")
+sha256sums=('6b89bdc2c1630e838738e113629df627cbb81348cf0e9e45def3b83cc51ddfd7'
+            'SKIP')
+
+package() {
+    install -d "$pkgdir/opt" "$pkgdir/usr/bin"
+    cp -a "$srcdir/linebrowser" "$pkgdir/opt/linebrowser"
+    # the browser's own updater cannot write to /opt; pacman updates it instead
+    install -Dm644 /dev/stdin "$pkgdir/opt/linebrowser/distribution/policies.json" <<'JSON'
+{ "policies": { "DisableAppUpdate": true } }
+JSON
+    ln -s /opt/linebrowser/linebrowser "$pkgdir/usr/bin/linebrowser"
+    install -Dm644 "$srcdir/linebrowser.desktop" "$pkgdir/usr/share/applications/linebrowser.desktop"
+    for s in 16 32 48 64 128; do
+        f="$pkgdir/opt/linebrowser/browser/chrome/icons/default/default$s.png"
+        [ -f "$f" ] && install -Dm644 "$f" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/linebrowser.png"
+    done
+    install -Dm644 "$pkgdir/opt/linebrowser/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE" 2>/dev/null || true
+}
