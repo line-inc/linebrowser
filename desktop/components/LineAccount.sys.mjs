@@ -122,14 +122,15 @@ function deviceLabel() {
   return ["LineBrowser", os, host].filter(Boolean).join(" · ");
 }
 
-async function call(method, path, { token, data } = {}) {
+async function call(method, path, { token, data, raw, type } = {}) {
   let headers = { accept: "application/json" };
   if (data) headers["content-type"] = "application/json";
+  if (raw) headers["content-type"] = type;
   if (token) headers.authorization = "Bearer " + token;
   let res = await fetch(`${server()}/api/${path}`, {
     method,
     headers,
-    body: data ? JSON.stringify(data) : undefined,
+    body: raw || (data ? JSON.stringify(data) : undefined),
     credentials: "omit",
     cache: "no-store",
   });
@@ -191,7 +192,56 @@ export const LineAccount = {
   },
 
   get account() {
-    return this._account ? { email: this._account.email, name: this._account.name } : null;
+    return this._account
+      ? { email: this._account.email, name: this._account.name, avatar: this._account.avatar || "", twofa: !!this._account.twofa,
+          staff: !!this._account.staff, staffTitle: this._account.staffTitle || "" }
+      : null;
+  },
+
+  // ---------------------------------------------------------------- profile picture
+  // The same picture as on lineinc.ro, Line Community and LineOS.
+
+  /** Name, picture and 2-step verification from lineinc.ro (about:line opens). */
+  async refreshProfile() {
+    if (!this.signedIn) {
+      return;
+    }
+    let r = await call("GET", "me", { token: this._account.token });
+    if (r.status == 401) {
+      return;  // _sync notices and signs out
+    }
+    if (r.ok && r.body.user) {
+      let u = r.body.user;
+      if (u.name != this._account.name || (u.avatar || "") != (this._account.avatar || "") || !!u.twofa != !!this._account.twofa ||
+          !!u.staff != !!this._account.staff || (u.staff_title || "") != (this._account.staffTitle || "")) {
+        // staff: the green check of Line Inc. staff, as on Line Community and lineinc.ro
+        await this._save({ ...this._account, name: u.name, avatar: u.avatar || "", twofa: !!u.twofa,
+                           staff: !!u.staff, staffTitle: u.staff_title || "" });
+        this._changed();
+      }
+    }
+  },
+
+  /** The LineOS pictures: [{ id, url }]. */
+  async avatarPresets() {
+    let r = await call("GET", "avatars");
+    return r.ok ? r.body.presets || [] : [];
+  },
+
+  /** preset: an id from avatarPresets(); file: { bytes, type } of a picture; or remove: true. */
+  async setAvatar({ preset, file, remove } = {}) {
+    if (!this.signedIn) {
+      throw new Error("not_signed_in");
+    }
+    let r = file
+      ? await call("PUT", "me/avatar", { token: this._account.token, raw: file.bytes, type: file.type })
+      : await call("PUT", "me/avatar", { token: this._account.token, data: remove ? { remove: true } : { preset } });
+    if (!r.ok) {
+      throw new Error(r.body.error || "HTTP " + r.status);
+    }
+    await this._save({ ...this._account, avatar: r.body.avatar || "" });
+    this._changed();
+    return r.body.avatar || "";
   },
 
   get pending() {
@@ -262,7 +312,9 @@ export const LineAccount = {
       }
       this._pending = null;
       if (r.ok && r.body.token) {
-        await this._save({ email: r.body.user.email, name: r.body.user.name, token: r.body.token });
+        await this._save({ email: r.body.user.email, name: r.body.user.name, token: r.body.token,
+                           avatar: r.body.user.avatar || "", twofa: !!r.body.user.twofa,
+                           staff: !!r.body.user.staff, staffTitle: r.body.user.staff_title || "" });
         Services.prefs.clearUserPref(PREF_SYNC_VERSION);
         this.lastError = "";
         log("signed in as " + r.body.user.email);

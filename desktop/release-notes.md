@@ -6,6 +6,8 @@ Built on the **Gecko engine by Mozilla**: Mozilla Gecko on Windows and Linux (th
 - **Line account sync now covers everything in about:line**: accent colour, tab shape, corners, page zoom, the new tab wallpaper and the quick settings follow you to your other computers, together with the theme, search engine, layout and privacy settings.
 - A browser signed out on lineinc.ro (or after a password change) notices it as soon as you open about:line or Settings.
 - The devices list on lineinc.ro shows each computer's name, so two computers are easy to tell apart.
+- **Profile picture in about:line**: pick a Line picture or one of your own; it is the same on lineinc.ro, Line Community and LineOS. about:line also shows whether 2-step verification is on, and links to Line Support and Line Community.
+- **The Windows installer now shows the License Agreement** after the Welcome page: read the terms, select "I accept" and Next turns on.
 - Fixed: Line Browser 1.0.4 could offer itself as an update.
 
 ### Download
