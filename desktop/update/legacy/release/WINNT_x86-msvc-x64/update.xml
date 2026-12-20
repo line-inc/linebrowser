@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <updates>
-  <update type="minor" displayVersion="1.0.4" appVersion="115.47.0" platformVersion="115.47.0" buildID="20261218164115" detailsURL="https://github.com/line-inc/linebrowser/releases/tag/v1.0.4">
-    <patch type="complete" URL="https://github.com/line-inc/linebrowser/releases/download/v1.0.4/linebrowser-1.0.4-legacy-win32.complete.mar" hashFunction="sha512" hashValue="ed7e4ca3db9402ccb7d4c9f7a6b8e2fafbf8997ef203fad1b520ce588d3068a8cccd02ee52b90332c43ddcd694b6354b57b7a988903b9494aa6d83c65198bae7" size="65566073"/>
+  <update type="minor" displayVersion="1.0.5" appVersion="115.47.0" platformVersion="115.47.0" buildID="20261220204229" detailsURL="https://github.com/line-inc/linebrowser/releases/tag/v1.0.5">
+    <patch type="complete" URL="https://github.com/line-inc/linebrowser/releases/download/v1.0.5/linebrowser-1.0.5-legacy-win32.complete.mar" hashFunction="sha512" hashValue="e7d433f321d1d9616e8b8a09071fdac367c08057932a4ce2dcf7e43878201a55e85595878fd0e81a9ddc3f49bc91471a1cf5c279c634eb0b789495089d6461ef" size="66331511"/>
   </update>
 </updates>
