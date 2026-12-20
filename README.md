@@ -56,14 +56,17 @@ The earlier desktop launchers are kept as the tags `archive/windows-launcher` an
 A full desktop browser built on **Mozilla Gecko**, the engine of Firefox (the Extended
 Support Release, the long-term version that gets Mozilla's security fixes), with Line's
 look, Line's features and its own updates — and nothing sent to anyone. Line Browser
-shows its own version number (1.0.4), not the Gecko one.
+shows its own version number (1.0.5), not the Gecko one.
 
 - 🚀 **Line setup** on first start, like the Android app: language, theme, search engine,
   layout, privacy (with Tor or a proxy), recommended add-ons, updates, import
-- 🟢 **Line Dark** and **Line Light** themes, green everywhere, no Firefox art
-- 🧰 **Line Tools**: Burn Data (`Alt+Shift+B`), copy links without trackers, Universal
-  Copy on sites that block it, hide AI overviews in search results, dark pages, video
-  speed keys
+- 🟢 **The Line look**: the page is a card, tabs are capsules, Dash opens the menu; **Line Dark** and
+  **Line Light** themes, or a classic look if you prefer it
+- 🏠 **Line Home** in new tabs: search, your sites, to-do list, notes, focus timer, wallpapers
+- ⌨️ **Line Bar** (`Alt+L`): finds tabs, bookmarks, history and every action
+- 🧰 **Line Tools**: Line Guard (fake sites, hidden commands, fake documents), daily time limits, Burn Data (`Alt+Shift+B`), copy links without trackers, Universal
+  Copy on sites that block it, hide AI overviews and YouTube Shorts, hide any part of a page,
+  dark pages, easy reading, read aloud, notes for a site, video tools, tab tools
 - ⚙️ **about:line**: every Line feature and quick switch on one page
 - 👤 **Line account** (optional): theme, search engine, layout and privacy settings follow
   you to every computer; bookmarks, passwords and history are never sent to Line Inc.

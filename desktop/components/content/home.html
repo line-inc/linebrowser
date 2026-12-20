@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Line Home (about:linehome): new tab and home page - Line Inc. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: data: blob: page-icon: moz-icon:; style-src chrome: resource: 'unsafe-inline'; object-src 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>Line Home</title>
+  <link rel="icon" href="chrome://branding/content/about-logo.svg">
+  <link rel="stylesheet" href="chrome://browser/content/linebrowser/home.css">
+  <script src="chrome://browser/content/linebrowser/home.js" type="module"></script>
+</head>
+<body>
+  <div id="wallpaper" aria-hidden="true"></div>
+  <main>
+    <header>
+      <div id="clock" aria-hidden="true"></div>
+      <h1 id="greeting"></h1>
+    </header>
+
+    <form id="search" role="search">
+      <button id="engine" type="button" aria-haspopup="menu" aria-expanded="false"><img id="engine-logo" alt=""></button>
+      <input id="q" type="text" autocomplete="off" spellcheck="false">
+      <button id="go" type="submit"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M6 3.200 10.800 8 6 12.800" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div id="engines" role="menu" hidden></div>
+    </form>
+
+    <nav id="sites"></nav>
+
+    <section id="cards">
+      <article class="card" id="card-recent"><h2></h2><div id="recent"></div></article>
+      <article class="card" id="card-todo"><h2></h2><ul id="todo"></ul><form id="todo-form"><input id="todo-new" type="text" autocomplete="off" maxlength="200"></form></article>
+      <article class="card" id="card-notes"><h2></h2><textarea id="notes" maxlength="20000"></textarea></article>
+      <article class="card" id="card-focus"><h2></h2><div id="timer" role="timer">25:00</div><div class="row"><button id="timer-start" type="button"></button><button id="timer-length" type="button"></button></div></article>
+    </section>
+  </main>
+
+  <footer>
+    <span id="blocked"></span>
+    <span id="hint"></span>
+    <span class="grow"></span>
+    <button id="customize" type="button"></button>
+  </footer>
+
+  <dialog id="site-dialog">
+    <form method="dialog" id="site-form">
+      <h2 id="site-title"></h2>
+      <label><span id="l-name"></span><input id="site-name" type="text" maxlength="60"></label>
+      <label><span id="l-url"></span><input id="site-url" type="text" required></label>
+      <p id="site-error" role="alert"></p>
+      <div class="row"><button id="site-delete" type="button" class="danger"></button><span class="grow"></span><button id="site-cancel" type="button"></button><button id="site-save" type="submit" class="primary"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="custom-dialog">
+    <h2 id="custom-title"></h2>
+    <div id="switches"></div>
+    <h3 id="wall-title"></h3>
+    <div id="walls"></div>
+    <div class="row"><button id="wall-own" type="button"></button><input id="wall-file" type="file" accept="image/jpeg,image/png,image/webp" hidden><span class="grow"></span><button id="custom-more" type="button"></button><button id="custom-close" type="button" class="primary"></button></div>
+    <p id="custom-error" role="alert"></p>
+  </dialog>
+</body>
+</html>

@@ -1,18 +1,50 @@
 {
   "manifest_version": 2,
   "name": "Line Tools",
-  "description": "Line Browser features: Universal Copy, AI Overview Blocker, Burn Data, video speed, dark pages and clean links.",
-  "version": "1.0.0",
+  "description": "Line Browser features: Universal Copy, AI Overview Blocker, Line Guard, time limits, easy reading, hide page parts, read aloud, video and tab tools, clean links and Burn Data.",
+  "version": "1.2.0",
   "author": "Line Inc.",
   "homepage_url": "https://github.com/line-inc/linebrowser",
-  "browser_specific_settings": { "gecko": { "id": "line-tools@lineinc.ro" } },
-  "icons": { "48": "icons/line.svg", "96": "icons/line.svg" },
-  "permissions": ["storage", "tabs", "browsingData", "menus", "clipboardWrite", "<all_urls>"],
-  "background": { "scripts": ["background.js"] },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "line-tools@lineinc.ro"
+    }
+  },
+  "icons": {
+    "48": "icons/line.svg",
+    "96": "icons/line.svg"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "browsingData",
+    "menus",
+    "clipboardWrite",
+    "clipboardRead",
+    "notifications",
+    "bookmarks",
+    "history",
+    "downloads",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "strings.js",
+      "guard.js",
+      "background.js"
+    ]
+  },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "strings.js",
+        "guard.js",
+        "guard-page.js",
+        "content.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": false
@@ -26,11 +58,15 @@
   },
   "commands": {
     "burn-data": {
-      "suggested_key": { "default": "Alt+Shift+B" },
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      },
       "description": "Burn Data: delete browsing data and close all tabs"
     },
     "universal-copy": {
-      "suggested_key": { "default": "Alt+Shift+C" },
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
       "description": "Universal Copy on the current site"
     }
   }

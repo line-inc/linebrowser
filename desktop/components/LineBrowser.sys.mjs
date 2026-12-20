@@ -12,7 +12,9 @@
  *  - Line Tools (Universal Copy, AI Overview Blocker, Burn Data, video speed,
  *    dark pages) is installed/updated as a built-in add-on.
  *  - Personalization from about:line (accent colour, tab shape, wider pages)
- *    is applied as a user style sheet and follows the prefs live.
+ *    is applied as a user style sheet and follows the prefs live, together with
+ *    the Line look (content/look.css).
+ *  - Line Home (about:linehome) becomes the new tab and home page.
  *
  * onFirstWindowLoaded (BrowserGlue._onFirstWindowLoaded):
  *  - First start: Line Dark theme, DuckDuckGo, then the Line setup
@@ -27,8 +29,10 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   BuiltInThemes: "resource:///modules/BuiltInThemes.sys.mjs",
+  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
 });
 
 const PREF_FIRSTRUN = "linebrowser.firstrun.done";
@@ -53,7 +57,138 @@ export const LINE_ACCENTS = {
   yellow: { name: "Yellow", color: "#f2c230", strong: "#a07a00" },
   teal: { name: "Teal", color: "#2fd0c0", strong: "#13877c" },
 };
-const PERSONAL_PREFS = ["linebrowser.accent", "linebrowser.tabs.shape", "linebrowser.ui.roundness"];
+const PERSONAL_PREFS = ["linebrowser.accent", "linebrowser.tabs.shape", "linebrowser.ui.roundness", "linebrowser.look", "linebrowser.simple"];
+const LOOK_SHEETS = ["look", "settings"].map(x => `chrome://browser/content/linebrowser/${x}.css`);
+/** Simple view (about:line): for people who want big text and few buttons. */
+const SIMPLE_VIEW = `@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root { font-size: 18px !important; --urlbar-min-height: 46px !important; --tab-min-height: 44px !important; }
+  #nav-bar .toolbarbutton-1 > .toolbarbutton-icon, #nav-bar .toolbarbutton-1 > .toolbarbutton-badge-stack > .toolbarbutton-icon { width: 24px !important; height: 24px !important; }
+  #PanelUI-menu-button .toolbarbutton-icon { width: 32px !important; height: 32px !important; }
+  #urlbar-container, #urlbar { --urlbar-container-height: 50px !important; }
+  #urlbar-input { font-size: 18px !important; }
+  #sidebar-button, #unified-extensions-button, #firefox-view-button, #alltabs-button, #line-tools_lineinc_ro-browser-action, #line-tools_lineinc_ro-BAP,
+  #ublock0_raymondhill_net-browser-action, #ublock0_raymondhill_net-BAP, #pageActionButton, #reader-mode-button, #picture-in-picture-button,
+  #appMenu-mainView #appMenu-new-window-button2, #appMenu-mainView #appMenu-new-private-window-button2, #appMenu-mainView #appMenu-extensions-themes-button,
+  #appMenu-mainView #appMenu-more-button2, #appMenu-mainView #appMenu-report-broken-site-button, #appMenu-mainView #appMenu-save-file-button2 { display: none !important; }
+  #appMenu-mainView .panel-subview-body > .subviewbutton { min-height: 44px !important; }
+  #appMenu-mainView #appMenu-new-tab-button2, #appMenu-mainView #appMenu-bookmarks-button, #appMenu-mainView #appMenu-history-button, #appMenu-mainView #appMenu-downloads-button {
+    flex-basis: calc((100% - 6px) / 2) !important; min-height: 84px !important; }
+  #appMenu-mainView #appMenu-bookmarks-button, #appMenu-mainView #appMenu-downloads-button { margin-inline-end: 0 !important; }
+}`;
+const PREF_HOME = "linebrowser.home.enabled";
+const HOME_URL = "about:linehome";
+const HOME_PAGE = "chrome://browser/content/linebrowser/home.html";
+
+/**
+ * Add-ons offered in the setup (setup: true) and in about:line. All free, from
+ * addons.mozilla.org; "Dark Reader" and the like are made by their own authors.
+ */
+export const LINE_ADDONS = [
+  { id: "uBlock0@raymondhill.net", icon: "🛡️", name: "Line Shield (uBlock Origin)", setup: true,
+    en: "Already installed and on", ro: "Deja instalat și pornit" },
+  { id: "addon@darkreader.org", slug: "darkreader", icon: "🌗", name: "Dark Reader", setup: true,
+    en: "Dark mode for every website", ro: "Mod întunecat pentru orice site" },
+  { id: "sponsorBlocker@ajay.app", slug: "sponsorblock", icon: "⏭️", name: "SponsorBlock", setup: true,
+    en: "Skip sponsor segments on YouTube", ro: "Sare peste reclamele sponsorilor pe YouTube" },
+  { id: "{446900e4-71c2-419f-a6a7-df9c091e268b}", slug: "bitwarden-password-manager", icon: "🔐", name: "Bitwarden", setup: true,
+    en: "Free password manager", ro: "Manager de parole gratuit" },
+  { id: "@ublacklist", slug: "ublacklist", icon: "🚷", name: "uBlacklist", setup: true,
+    en: "Hide sites you choose from search results", ro: "Ascunde din căutări site-urile alese de tine" },
+  { id: "{762f9885-5a13-4abd-9c77-433dcd38b8fd}", slug: "return-youtube-dislikes", icon: "👎", name: "Return YouTube Dislike",
+    en: "Shows the dislike count on YouTube again", ro: "Arată din nou câte dislike-uri are un clip pe YouTube" },
+  { id: "{74145f27-f039-47ce-a470-a662b129930a}", slug: "clearurls", icon: "🧼", name: "ClearURLs",
+    en: "Removes trackers from every link by itself", ro: "Scoate singur urmăritorii din toate linkurile" },
+  { id: "{b86e4813-687a-43e6-ab65-0bde4ab75758}", slug: "localcdn-fork-of-decentraleyes", icon: "📦", name: "LocalCDN",
+    en: "Loads common website files from your computer, not from big networks", ro: "Ia fișierele comune ale site-urilor de pe calculatorul tău, nu de la rețelele mari" },
+  { id: "simple-translate@sienori", slug: "simple-translate", icon: "🌍", name: "Simple Translate",
+    en: "Translate the text you select", ro: "Traduce textul pe care îl selectezi" },
+  { id: "{2e5ff8c8-32fe-46d0-9fc8-6b8986621f3c}", slug: "search_by_image", icon: "🖼️", name: "Search by Image",
+    en: "Find where a picture comes from", ro: "Află de unde provine o imagine" },
+  { id: "{531906d3-e22f-4a6c-a102-8057b88a1a63}", slug: "single-file", icon: "💾", name: "SingleFile",
+    en: "Save a whole page as one file", ro: "Salvează o pagină întreagă într-un singur fișier" },
+  { id: "{aecec67f-0d10-4fa7-b7c7-609a2db280cf}", slug: "violentmonkey", icon: "🐒", name: "Violentmonkey",
+    en: "Run small scripts on websites", ro: "Rulează scripturi mici pe site-uri" },
+  { id: "{7a7a4a92-a2a0-41d1-9fd7-1e92480d612d}", slug: "styl-us", icon: "🎨", name: "Stylus",
+    en: "Change how websites look", ro: "Schimbă aspectul site-urilor" },
+  { id: "keepassxc-browser@keepassxc.org", slug: "keepassxc-browser", icon: "🗝️", name: "KeePassXC-Browser",
+    en: "Passwords kept only on your computer, with the KeePassXC app", ro: "Parole ținute doar pe calculatorul tău, cu aplicația KeePassXC" },
+];
+
+/** Search engines offered besides the built-in ones; logos in content/search/. */
+export const LINE_ENGINES = [
+  { name: "Brave Search", logo: "brave", url: "https://search.brave.com/search?q={searchTerms}", suggestUrl: "https://search.brave.com/api/suggest?q={searchTerms}" },
+  { name: "Startpage", logo: "startpage", url: "https://www.startpage.com/sp/search?query={searchTerms}" },
+  { name: "Qwant", logo: "qwant", url: "https://www.qwant.com/?q={searchTerms}", suggestUrl: "https://api.qwant.com/v3/suggest?q={searchTerms}&client=opensearch" },
+  { name: "Ecosia", logo: "ecosia", url: "https://www.ecosia.org/search?q={searchTerms}" },
+];
+export const engineLogo = x => `chrome://browser/content/linebrowser/search/${x.logo}.svg`;
+
+// The engines most people see. On the very first start the engine has not loaded
+// its own icons yet, so these come with Line Browser.
+const BUILT_IN_LOGOS = [
+  [/^google/i, "google.ico"],
+  [/^(microsoft )?bing/i, "bing.ico"],
+  [/^(ddg|duckduckgo)/i, "duckduckgo.svg"],
+  [/^perplexity/i, "perplexity.svg"],
+  [/^wikip/i, "wikipedia.ico"],
+];
+
+/** Address of an engine's logo, or null (the pages show its first letter then). */
+export async function engineIcon(engine) {
+  let line = LINE_ENGINES.find(x => x.name == engine.name);
+  if (line) {
+    return engineLogo(line);
+  }
+  let own = BUILT_IN_LOGOS.find(([name]) => name.test(engine.name) || name.test(engine.id || ""));
+  if (own) {
+    return `chrome://browser/content/linebrowser/search/${own[1]}`;
+  }
+  // the others (they depend on the country): wait a little on the first start
+  for (let i = 0; i < 8; i++) {
+    try {
+      let url = (await engine.getIconURL?.(32)) || engine.iconURI?.spec;
+      if (url) {
+        return url;
+      }
+    } catch (e) {}
+    await new Promise(r => lazy.setTimeout(r, 200));
+  }
+  return null;
+}
+
+/** Adds one of LINE_ENGINES to the browser, with its logo. */
+export async function addLineEngine(search, x) {
+  // Gecko 115: addUserEngine(name, url, alias); newer: addUserEngine(formInfo)
+  let impl = search.wrappedJSObject || search;
+  let engine =
+    impl.addUserEngine.length >= 2
+      ? await impl.addUserEngine(x.name, x.url, "")
+      : await impl.addUserEngine({ name: x.name, url: x.url, suggestUrl: x.suggestUrl });
+  engine ||= search.getEngineByName(x.name);
+  try {
+    let svg = await readURL(engineLogo(x));
+    await engine.changeIcon?.("data:image/svg+xml;base64," + btoa(svg));
+  } catch (e) {
+    console.warn("Line Browser search logo", e);
+  }
+  return engine;
+}
+
+/** about:linehome, registered here so that it needs no change in the engine. */
+const lineHomeModule = {
+  QueryInterface: ChromeUtils.generateQI(["nsIAboutModule"]),
+  newChannel(uri, loadInfo) {
+    let channel = Services.io.newChannelFromURIWithLoadInfo(Services.io.newURI(HOME_PAGE), loadInfo);
+    channel.originalURI = uri;
+    return channel;
+  },
+  getURIFlags() {
+    return Ci.nsIAboutModule.ALLOW_SCRIPT | (Ci.nsIAboutModule.IS_SECURE_CHROME_UI || 0);
+  },
+  getChromeURI() {
+    return Services.io.newURI(HOME_PAGE);
+  },
+};
 
 export const LINE_THEMES = {
   dark: "line-dark@lineinc.ro",
@@ -94,6 +229,18 @@ export async function getSearchService() {
 }
 
 export const LineBrowser = {
+  /** Big text and few buttons, or back to how it was. Pages become bigger too. */
+  setSimpleView(on) {
+    let prefs = Services.prefs;
+    prefs.setBoolPref("linebrowser.simple", on);
+    let cps = Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2);
+    let ctx = Cu.createLoadContext?.() || null;
+    cps.setGlobal("browser.content.full-zoom", on ? 1.2 : 1, ctx);
+  },
+
+  /** Raise it when TERMS.md changes in a way people have to accept again. */
+  TERMS_VERSION: 1,
+
   _started: false,
   _early: false,
 
@@ -118,6 +265,21 @@ export const LineBrowser = {
     }
     this._installLineTools().catch(e => console.error("Line Tools", e));
     try {
+      this._registerHome();
+    } catch (e) {
+      console.error("Line Home", e);
+    }
+    try {
+      ChromeUtils.importESModule("resource:///modules/LineBar.sys.mjs").LineBar.init();
+    } catch (e) {
+      console.error("Line Bar", e);
+    }
+    try {
+      ChromeUtils.importESModule("resource:///modules/LineAccountButton.sys.mjs").LineAccountButton.init();
+    } catch (e) {
+      console.error("Line account button", e);
+    }
+    try {
       this.applyPersonalization();
       for (let pref of PERSONAL_PREFS) {
         Services.prefs.addObserver(pref, () => this.applyPersonalization());
@@ -139,12 +301,18 @@ export const LineBrowser = {
     }
     this._personalSheet = null;
     let prefs = Services.prefs;
+    let lineLook = prefs.getStringPref("linebrowser.look", "line") == "line";
+    for (let look of LOOK_SHEETS.map(x => Services.io.newURI(x))) {
+      if (lineLook != sss.sheetRegistered(look, sss.USER_SHEET)) {
+        lineLook ? sss.loadAndRegisterSheet(look, sss.USER_SHEET) : sss.unregisterSheet(look, sss.USER_SHEET);
+      }
+    }
     let accent = LINE_ACCENTS[prefs.getStringPref("linebrowser.accent", "green")] || LINE_ACCENTS.green;
     let shape = prefs.getStringPref("linebrowser.tabs.shape", "rounded");
     let round = prefs.getStringPref("linebrowser.ui.roundness", "normal");
     prefs.setStringPref("ui.accentcolor", accent.strong);
     let rgb = accent.color.match(/\w\w/g).map(h => parseInt(h, 16)).join(", ");
-    let css = [];
+    let css = [`@-moz-document url("chrome://browser/content/browser.xhtml") { :root { --line-ac: ${accent.color}; } }`];
     if (accent != LINE_ACCENTS.green) {
       css.push(`@-moz-document url("chrome://browser/content/browser.xhtml") {
   :root {
@@ -182,8 +350,8 @@ export const LineBrowser = {
   #urlbar-background, .urlbar-background { border-radius: ${ui} !important; }
 }`);
     }
-    if (!css.length) {
-      return;
+    if (prefs.getBoolPref("linebrowser.simple", false)) {
+      css.push(SIMPLE_VIEW);
     }
     this._personalSheet = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css.join("\n")));
     sss.loadAndRegisterSheet(this._personalSheet, sss.USER_SHEET);
@@ -242,6 +410,38 @@ export const LineBrowser = {
     }
   },
 
+  /** Line Home as new tab and home page, unless turned off in about:line. */
+  _registerHome() {
+    let registrar = Components.manager.QueryInterface(Ci.nsIComponentRegistrar);
+    registrar.registerFactory(
+      Components.ID("{6d1f2f0a-5c0e-4b0b-9a53-6c1a7b1e4c55}"),
+      "Line Home",
+      "@mozilla.org/network/protocol/about;1?what=linehome",
+      { createInstance: iid => lineHomeModule.QueryInterface(iid) }
+    );
+    this.applyHome();
+    Services.prefs.addObserver(PREF_HOME, () => this.applyHome());
+  },
+
+  applyHome() {
+    let AboutNewTab;
+    try {
+      ({ AboutNewTab } = ChromeUtils.importESModule("resource:///modules/AboutNewTab.sys.mjs"));
+    } catch (e) {
+      ({ AboutNewTab } = ChromeUtils.import("resource:///modules/AboutNewTab.jsm")); // Gecko 115
+    }
+    let on = Services.prefs.getBoolPref(PREF_HOME, true);
+    if (on) {
+      AboutNewTab.newTabURL = HOME_URL;
+    } else if (AboutNewTab.newTabURL == HOME_URL) {
+      AboutNewTab.resetNewTabURL();
+    }
+    // the default only: a home page the user chose stays
+    Services.prefs
+      .getDefaultBranch("")
+      .setStringPref("browser.startup.homepage", on ? HOME_URL : "about:home");
+  },
+
   async _installLineTools() {
     // Built-in add-ons ship inside Line Browser (no download, no signing).
     let manifest = JSON.parse(await readURL(TOOLS_URL + "manifest.json"));
@@ -296,14 +496,21 @@ export const LineBrowser = {
     }
     // The setup shows until it is finished (or skipped), even after a restart
     // for a new language.
-    if (!Services.prefs.getBoolPref(PREF_SETUP, false)) {
-      this.openSetup(win);
+    // People who set it up before the terms step existed see that step alone.
+    if (
+      !Services.prefs.getBoolPref(PREF_SETUP, false) ||
+      Services.prefs.getIntPref("linebrowser.terms.accepted", 0) < this.TERMS_VERSION
+    ) {
+      await this.openSetup(win);
     }
   },
 
-  openSetup(win) {
+  async openSetup(win) {
+    // A tab opened before the window has its first page stays empty.
+    await win.delayedStartupPromise;
+    await lazy.SessionStore.promiseAllWindowsRestored;
     let gBrowser = win.gBrowser;
-    if (!gBrowser) {
+    if (!gBrowser || win.closed) {
       return;
     }
     let tab = gBrowser.addTrustedTab("about:linesetup", { index: 0 });

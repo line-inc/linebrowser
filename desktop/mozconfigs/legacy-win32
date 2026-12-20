@@ -8,3 +8,9 @@ mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-linebrowser-legacy-win32
 # its own update channel: never offered (or accepting) a main-edition update
 export MAR_CHANNEL_ID=linebrowser-legacy
 export ACCEPTED_MAR_CHANNEL_IDS=linebrowser-legacy
+# The Microsoft C/C++ runtime goes into the package (build.sh puts the files there):
+# a clean Windows does not have it and the browser would not start.
+if [ -d "$topsrcdir/linebrowser-redist/x86/vc" ]; then
+    export WIN32_REDIST_DIR="$topsrcdir/linebrowser-redist/x86/vc"
+    export WIN_UCRT_REDIST_DIR="$topsrcdir/linebrowser-redist/x86/ucrt"
+fi

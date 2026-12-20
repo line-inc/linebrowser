@@ -5,3 +5,8 @@ ac_add_options --target=x86_64-pc-windows-msvc
 ac_add_options --disable-default-browser-agent
 ac_add_options --disable-maintenance-service
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-linebrowser-win64
+# The Microsoft C/C++ runtime goes into the package (build.sh puts the files there):
+# a clean Windows does not have it and the browser would not start.
+if [ -d "$topsrcdir/linebrowser-redist/x64/vc" ]; then
+    export WIN32_REDIST_DIR="$topsrcdir/linebrowser-redist/x64/vc"
+fi

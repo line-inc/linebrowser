@@ -8,6 +8,8 @@ DIRS += ["distribution", "l10n"]
 
 EXTRA_JS_MODULES += [
     "LineAccount.sys.mjs",
+    "LineAccountButton.sys.mjs",
+    "LineBar.sys.mjs",
     "LineBrowser.sys.mjs",
 ]
 

@@ -1,0 +1,177 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The Line look (about:line > Personalize > Look): one calm frame, the page as a
+ * card inside it, the Dash button first, Line's own icons. Loaded as a user style
+ * sheet by LineBrowser.sys.mjs, which is why every rule is !important.
+ * Plain CSS only (no nesting, no :has()): the Legacy edition is Gecko 115. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --line-frame: var(--lwt-accent-color, var(--toolbox-background-color, #0b0d0c));
+    --line-gap: 8px;
+    --line-card: 14px;
+    --panel-border-radius: 14px !important;
+    --arrowpanel-border-radius: 14px !important;
+    --toolbarbutton-border-radius: 10px !important;
+    --tab-border-radius: 10px !important;
+    --urlbar-border-radius: 14px !important;
+    --toolbar-field-border-radius: 14px !important;
+  }
+
+  /* ---- one frame: tabs, address bar and the space around the page ---- */
+  #nav-bar, #PersonalToolbar {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  #navigator-toolbox { border: 0 !important; box-shadow: none !important; }
+  #browser { background-color: var(--line-frame) !important; background-image: none !important; }
+  #nav-bar { padding-inline: 6px !important; padding-bottom: 3px !important; }
+
+  /* ---- the page is a card ---- */
+  :root:not([inDOMFullscreen], [inFullscreen], [chromehidden~="toolbar"]) #tabbrowser-tabbox {
+    margin: 0 var(--line-gap) var(--line-gap) !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+  :root:not([inDOMFullscreen], [inFullscreen], [chromehidden~="toolbar"]) #tabbrowser-tabpanels {
+    background: transparent !important;
+  }
+  :root:not([inDOMFullscreen], [inFullscreen], [chromehidden~="toolbar"]) .browserContainer {
+    border-radius: var(--line-card) !important;
+    overflow: clip !important;
+    outline: 0 !important;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-ac) 26%, transparent) !important;
+  }
+  /* next to an open sidebar the card needs no second gap */
+  #sidebar-main:not([hidden]) ~ #tabbrowser-tabbox { margin-inline-start: 0 !important; }
+
+  /* ---- tabs: soft capsules, the open one in the accent colour ---- */
+  .tab-background { box-shadow: none !important; outline: 0 !important; }
+  .tabbrowser-tab:hover > .tab-stack > .tab-background:not([selected], [multiselected]) {
+    background-color: color-mix(in srgb, currentColor 9%, transparent) !important;
+  }
+  .tab-background[selected], .tab-background[multiselected] {
+    background-image: none !important;
+    background-color: color-mix(in srgb, var(--line-ac) 24%, var(--line-frame)) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-ac) 55%, transparent) !important;
+  }
+  .tabbrowser-tab[selected] .tab-label-container { font-weight: 600 !important; }
+  .tabbrowser-tab::before, .tabbrowser-tab::after { border-color: transparent !important; }
+
+  /* ---- address bar: in the middle, never wider than it is useful ---- */
+  #urlbar-container { max-width: 860px !important; margin-inline: auto !important; }
+  .urlbar-background, #urlbar-background {
+    border: 1px solid color-mix(in srgb, var(--line-ac) 20%, transparent) !important;
+    box-shadow: none !important;
+  }
+  #urlbar[focused] .urlbar-background, #urlbar[focused] #urlbar-background,
+  #urlbar[open] .urlbar-background, #urlbar[open] #urlbar-background {
+    border-color: var(--line-ac) !important;
+    outline: 0 !important;
+  }
+  #urlbar[open] .urlbar-background, #urlbar[open] #urlbar-background { box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35) !important; }
+
+  /* ---- Dash opens the main menu and stands first, at the start of the bar ---- */
+  #nav-bar #PanelUI-button { order: -1 !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 0 !important; }
+  #PanelUI-menu-button { list-style-image: url("chrome://browser/content/linebrowser/dash/dash-icon.svg") !important; }
+  #PanelUI-menu-button .toolbarbutton-icon { width: 24px !important; height: 24px !important; padding: 0 !important; border-radius: 7px !important; background: none !important; }
+  #PanelUI-menu-button .toolbarbutton-badge-stack { padding: calc(var(--toolbarbutton-inner-padding, 8px) - 4px) !important; }
+  #PanelUI-menu-button:hover .toolbarbutton-icon { transform: rotate(-6deg) scale(1.06) !important; }
+
+  /* ---- Line's own icons ---- */
+  #back-button { list-style-image: url("chrome://browser/content/linebrowser/icons/back.svg") !important; }
+  #forward-button { list-style-image: url("chrome://browser/content/linebrowser/icons/forward.svg") !important; }
+  #reload-button { list-style-image: url("chrome://browser/content/linebrowser/icons/reload.svg") !important; }
+  #stop-button { list-style-image: url("chrome://browser/content/linebrowser/icons/stop.svg") !important; }
+  /* the Firefox reload animation draws Firefox's arrow: plain icons instead */
+  #stop-reload-button .toolbarbutton-animatable-box { display: none !important; }
+  #stop-reload-button .toolbarbutton-icon { fill: var(--toolbarbutton-icon-fill) !important; opacity: 1 !important; }
+  #home-button { list-style-image: url("chrome://browser/content/linebrowser/icons/home.svg") !important; }
+  #sidebar-button { list-style-image: url("chrome://browser/content/linebrowser/icons/sidebar.svg") !important; }
+  #unified-extensions-button { list-style-image: url("chrome://browser/content/linebrowser/icons/puzzle.svg") !important; }
+  #tabs-newtab-button, #new-tab-button, #vertical-tabs-newtab-button { list-style-image: url("chrome://browser/content/linebrowser/icons/plus.svg") !important; }
+  #alltabs-button { list-style-image: url("chrome://browser/content/linebrowser/icons/down.svg") !important; }
+  #firefox-view-button { list-style-image: url("chrome://browser/content/linebrowser/icons/tabs.svg") !important; }
+  #star-button:not([starred]) { list-style-image: url("chrome://browser/content/linebrowser/icons/star.svg") !important; }
+  #back-button > .toolbarbutton-icon { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 10px !important; }
+
+  /* ---- the main menu: six big buttons first, then a list with Line's icons ---- */
+  #appMenu-mainView .panel-subview-body { flex-flow: row wrap !important; align-items: stretch !important; padding: 10px !important; }
+  #appMenu-mainView .panel-subview-body > * { flex: 0 0 100% !important; box-sizing: border-box !important; margin: 1px 0 !important; }
+  #appMenu-mainView .panel-subview-body > toolbarseparator { height: 1px !important; margin: 6px 0 !important; border: 0 !important; background: color-mix(in srgb, currentColor 12%, transparent) !important; }
+  #appMenu-mainView .panel-subview-body > toolbarbutton { list-style-image: url("chrome://browser/content/linebrowser/icons/more.svg"); }
+  #appMenu-mainView .panel-subview-body > .subviewbutton { border-radius: 10px !important; min-height: 34px !important; padding-inline: 10px !important; }
+  #appMenu-mainView .panel-subview-body > .subviewbutton > .toolbarbutton-icon {
+    display: block !important; width: 16px !important; height: 16px !important; margin-inline-end: 12px !important;
+    -moz-context-properties: fill, fill-opacity !important; fill: currentColor !important;
+  }
+  #appMenu-mainView #appMenu-new-tab-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/plus.svg") !important; }
+  #appMenu-mainView #appMenu-new-window-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/window.svg") !important; }
+  #appMenu-mainView #appMenu-new-private-window-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/private.svg") !important; }
+  #appMenu-mainView #appMenu-bookmarks-button { list-style-image: url("chrome://browser/content/linebrowser/icons/bookmark.svg") !important; }
+  #appMenu-mainView #appMenu-history-button { list-style-image: url("chrome://browser/content/linebrowser/icons/history.svg") !important; }
+  #appMenu-mainView #appMenu-downloads-button { list-style-image: url("chrome://browser/content/linebrowser/icons/download.svg") !important; }
+  #appMenu-mainView #appMenu-passwords-button { list-style-image: url("chrome://browser/content/linebrowser/icons/key.svg") !important; }
+  #appMenu-mainView #appMenu-extensions-themes-button { list-style-image: url("chrome://browser/content/linebrowser/icons/puzzle.svg") !important; }
+  #appMenu-mainView #appMenu-unified-extensions-button { list-style-image: url("chrome://browser/content/linebrowser/icons/puzzle.svg") !important; }
+  #appMenu-mainView #appMenu-tab-groups-button { list-style-image: url("chrome://browser/content/linebrowser/icons/tabs.svg") !important; }
+  #appMenu-mainView #appMenu-print-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/print.svg") !important; }
+  #appMenu-mainView #appMenu-save-file-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/save.svg") !important; }
+  #appMenu-mainView #appMenu-find-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/find.svg") !important; }
+  #appMenu-mainView #appMenu-translate-button { list-style-image: url("chrome://browser/content/linebrowser/icons/translate.svg") !important; }
+  #appMenu-mainView #appMenu-settings-button { list-style-image: url("chrome://browser/content/linebrowser/icons/settings.svg") !important; }
+  #appMenu-mainView #appMenu-help-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/help.svg") !important; }
+  #appMenu-mainView #appMenu-quit-button2 { list-style-image: url("chrome://browser/content/linebrowser/icons/exit.svg") !important; }
+  #appMenu-mainView #appMenu-new-tab-button2,
+  #appMenu-mainView #appMenu-new-window-button2,
+  #appMenu-mainView #appMenu-new-private-window-button2,
+  #appMenu-mainView #appMenu-bookmarks-button,
+  #appMenu-mainView #appMenu-history-button,
+  #appMenu-mainView #appMenu-downloads-button {
+    flex: 0 0 calc((100% - 12px) / 3) !important;
+    margin: 0 6px 6px 0 !important;
+    min-width: 0 !important;
+    min-height: 68px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    padding: 9px 4px !important;
+    border-radius: 14px !important;
+    background-color: color-mix(in srgb, var(--line-ac) 15%, transparent) !important;
+    background-image: none !important;
+  }
+  #appMenu-mainView #appMenu-new-private-window-button2, #appMenu-mainView #appMenu-downloads-button { margin-inline-end: 0 !important; }
+  #appMenu-mainView #appMenu-new-tab-button2:hover,
+  #appMenu-mainView #appMenu-new-window-button2:hover,
+  #appMenu-mainView #appMenu-new-private-window-button2:hover,
+  #appMenu-mainView #appMenu-bookmarks-button:hover,
+  #appMenu-mainView #appMenu-history-button:hover,
+  #appMenu-mainView #appMenu-downloads-button:hover { background-color: color-mix(in srgb, var(--line-ac) 30%, transparent) !important; }
+  #appMenu-mainView #appMenu-new-tab-button2 > .toolbarbutton-icon,
+  #appMenu-mainView #appMenu-new-window-button2 > .toolbarbutton-icon,
+  #appMenu-mainView #appMenu-new-private-window-button2 > .toolbarbutton-icon,
+  #appMenu-mainView #appMenu-bookmarks-button > .toolbarbutton-icon,
+  #appMenu-mainView #appMenu-history-button > .toolbarbutton-icon,
+  #appMenu-mainView #appMenu-downloads-button > .toolbarbutton-icon { width: 20px !important; height: 20px !important; margin: 0 !important; }
+  #appMenu-mainView #appMenu-new-tab-button2 > .toolbarbutton-text,
+  #appMenu-mainView #appMenu-new-window-button2 > .toolbarbutton-text,
+  #appMenu-mainView #appMenu-new-private-window-button2 > .toolbarbutton-text,
+  #appMenu-mainView #appMenu-bookmarks-button > .toolbarbutton-text,
+  #appMenu-mainView #appMenu-history-button > .toolbarbutton-text,
+  #appMenu-mainView #appMenu-downloads-button > .toolbarbutton-text { flex: none !important; max-width: 100% !important; padding: 0 !important; text-align: center !important; white-space: normal !important; font-size: 0.9em !important; line-height: 1.15 !important; }
+  #appMenu-mainView #appMenu-new-tab-button2::after,
+  #appMenu-mainView #appMenu-new-window-button2::after,
+  #appMenu-mainView #appMenu-new-private-window-button2::after,
+  #appMenu-mainView #appMenu-bookmarks-button::after,
+  #appMenu-mainView #appMenu-history-button::after,
+  #appMenu-mainView #appMenu-downloads-button::after { display: none !important; }
+  #appMenu-mainView #appMenu-new-private-window-button2 + toolbarseparator { display: none !important; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tab-background { transition: background-color 0.12s !important; }
+    #PanelUI-menu-button .toolbarbutton-icon { transition: transform 0.15s !important; }
+  }
+}

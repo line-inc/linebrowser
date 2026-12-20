@@ -5,7 +5,7 @@
 // Line Browser first-run setup (about:linesetup) - Line Inc.
 // Privileged page (like about:preferences): it changes settings directly.
 
-const { LineBrowser, getSearchService } = ChromeUtils.importESModule(
+const { LineBrowser, LINE_ADDONS, LINE_ENGINES, getSearchService, engineIcon, engineLogo, addLineEngine } = ChromeUtils.importESModule(
   "resource:///modules/LineBrowser.sys.mjs"
 );
 const { AddonManager } = ChromeUtils.importESModule(
@@ -23,6 +23,13 @@ function importModule(name, mozSrcDir) {
 
 const PREF_STEP = "linebrowser.setup.step";
 const prefs = Services.prefs;
+// version of the Terms of Use that was accepted; LineBrowser.sys.mjs has the same number
+const PREF_TERMS = "linebrowser.terms.accepted";
+const TERMS_VERSION = LineBrowser.TERMS_VERSION;
+const TERMS_STEP = 1;
+const termsAccepted = () => prefs.getIntPref(PREF_TERMS, 0) >= TERMS_VERSION;
+// setup was finished before (an older version): only the terms are asked
+const termsOnly = prefs.getBoolPref("linebrowser.setup.done", false) && !termsAccepted();
 const win = window.browsingContext.topChromeWindow;
 
 // ---------------------------------------------------------------- strings
@@ -31,6 +38,13 @@ const STRINGS = {
     step: (n, t) => `Step ${n} of ${t}`, skip: "Skip", back: "Back", next: "Next",
     start: "Start browsing", restart: "Restart in this language",
     langTitle: "Choose your language", langSub: "You can change this later in Settings",
+    termsTitle: "Terms and privacy", termsSub: "Please read and accept them to use Line Browser",
+    termsList: ["Line Browser is free and open source, under the Mozilla Public License 2.0.",
+      "It comes \"as is\", without warranty, to the extent the law allows.",
+      "It collects no telemetry. Your history, bookmarks and passwords stay on this computer.",
+      "Add-ons and websites are made by others and have their own terms."],
+    termsRead: "Read the Terms of Use", privacyRead: "Read the Privacy Policy",
+    termsAgree: "I have read and accept the Terms of Use and the Privacy Policy", accept: "Accept", decline: "Quit",
     welcomeTitle: "Browse freely, browse privately",
     welcomeSub: "Zero trackers · No telemetry · Made by Line Inc.",
     f_shield: ["Line Shield", "Ads and trackers blocked on every site (uBlock Origin)"],
@@ -41,7 +55,9 @@ const STRINGS = {
     themeTitle: "Personalize your look", themeSub: "Line green, your way",
     t_dark: "Line Dark", t_light: "Line Light", t_system: "Follow system",
     searchTitle: "Choose your search engine", searchSub: (n) => `Selected: ${n}`,
-    layoutTitle: "Choose your tab layout", layoutSub: "Change it any time in Settings → General",
+    layoutTitle: "Choose the look", layoutSub: "Change it any time in Settings → General",
+    k_line: ["Line look", "The page as a card, Dash as the menu, Line Home in new tabs"],
+    k_classic: ["Classic look", "Straight toolbars and the simple new tab"],
     l_top: ["Tabs on top", "Classic horizontal tabs"],
     l_side: ["Vertical tabs", "Tabs in the sidebar, great for many tabs"],
     l_compact: ["Compact", "Tabs on top, smaller toolbars"],
@@ -58,11 +74,6 @@ const STRINGS = {
     rec: "Recommended", priv: "Private", adv: "Advanced",
     extTitle: "Real extensions, real protection", extSub: "Firefox add-ons work in Line Browser",
     installed: "Installed", install: "Install", installing: "Installing…", failed: "Failed, try again",
-    x_shield: ["Line Shield (uBlock Origin)", "Already installed and on"],
-    x_dark: ["Dark Reader", "Dark mode for every website"],
-    x_sponsor: ["SponsorBlock", "Skip sponsor segments on YouTube"],
-    x_bitwarden: ["Bitwarden", "Free, open-source password manager"],
-    x_ublacklist: ["uBlacklist", "Hide sites you choose from search results"],
     updTitle: "Updates and account", updSub: "Line updates itself, signed by Line Inc.",
     u_auto: ["Install updates automatically", "Recommended"],
     u_ask: ["Ask me before installing", "You decide when"],
@@ -82,6 +93,13 @@ const STRINGS = {
     step: (n, t) => `Pasul ${n} din ${t}`, skip: "Sari peste", back: "Înapoi", next: "Înainte",
     start: "Începe navigarea", restart: "Repornește în această limbă",
     langTitle: "Alege limba", langSub: "O poți schimba oricând din Setări",
+    termsTitle: "Termeni și confidențialitate", termsSub: "Citește-i și acceptă-i ca să folosești Line Browser",
+    termsList: ["Line Browser este gratuit și are codul public, sub licența Mozilla Public License 2.0.",
+      "Este oferit „ca atare”, fără garanții, în limitele legii.",
+      "Nu colectează telemetrie. Istoricul, marcajele și parolele rămân pe acest calculator.",
+      "Extensiile și site-urile sunt făcute de alții și au propriii termeni."],
+    termsRead: "Citește Termenii de utilizare", privacyRead: "Citește Politica de confidențialitate",
+    termsAgree: "Am citit și accept Termenii de utilizare și Politica de confidențialitate", accept: "Accept", decline: "Ieși",
     welcomeTitle: "Navighează liber, navighează privat",
     welcomeSub: "Zero urmăritori · Fără telemetrie · Făcut de Line Inc.",
     f_shield: ["Line Shield", "Reclame și urmăritori blocați pe orice site (uBlock Origin)"],
@@ -92,7 +110,9 @@ const STRINGS = {
     themeTitle: "Personalizează aspectul", themeSub: "Verdele Line, cum îți place",
     t_dark: "Line întunecat", t_light: "Line luminos", t_system: "Ca sistemul",
     searchTitle: "Alege motorul de căutare", searchSub: (n) => `Selectat: ${n}`,
-    layoutTitle: "Alege aranjarea filelor", layoutSub: "O poți schimba oricând din Setări → General",
+    layoutTitle: "Alege aspectul", layoutSub: "O poți schimba oricând din Setări → General",
+    k_line: ["Aspect Line", "Pagina ca un card, Dash ca meniu, Line Home în filele noi"],
+    k_classic: ["Aspect clasic", "Bare drepte și fila nouă simplă"],
     l_top: ["File sus", "File orizontale clasice"],
     l_side: ["File verticale", "File în bara laterală, bune pentru multe file"],
     l_compact: ["Compact", "File sus, bare mai mici"],
@@ -109,11 +129,6 @@ const STRINGS = {
     rec: "Recomandat", priv: "Privat", adv: "Avansat",
     extTitle: "Extensii reale, protecție reală", extSub: "Suplimentele Firefox merg în Line Browser",
     installed: "Instalat", install: "Instalează", installing: "Se instalează…", failed: "Eșuat, încearcă iar",
-    x_shield: ["Line Shield (uBlock Origin)", "Deja instalat și pornit"],
-    x_dark: ["Dark Reader", "Mod întunecat pentru orice site"],
-    x_sponsor: ["SponsorBlock", "Sare peste reclamele sponsorilor pe YouTube"],
-    x_bitwarden: ["Bitwarden", "Manager de parole gratuit, open-source"],
-    x_ublacklist: ["uBlacklist", "Ascunde din căutări site-urile alese de tine"],
     updTitle: "Actualizări și cont", updSub: "Line se actualizează singur, semnat de Line Inc.",
     u_auto: ["Instalează actualizările automat", "Recomandat"],
     u_ask: ["Întreabă-mă înainte", "Tu decizi când"],
@@ -148,6 +163,15 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** A logo, or the first letter when there is none (or it cannot be shown). */
+function logo({ img, letter }) {
+  let instead = () => h("span", { class: "letter", "aria-hidden": "true" }, letter || "?");
+  if (!img) return instead();
+  let el = h("img", { src: img, alt: "" });
+  el.addEventListener("error", () => el.replaceWith(instead()), { once: true });
+  return el;
+}
+
 /** A single-choice list; returns the container. */
 function choices(items, selected, onPick, { row = false, cls = "" } = {}) {
   let box = h("div", { class: `choices ${row ? "row" : ""} ${cls}`, role: "radiogroup" });
@@ -161,7 +185,7 @@ function choices(items, selected, onPick, { row = false, cls = "" } = {}) {
       },
     },
       it.icon ? (it.icon.startsWith?.("<") ? null : h("span", { class: "big" }, it.icon)) : null,
-      it.img ? h("img", { src: it.img, alt: "" }) : null,
+      it.img || it.letter ? logo(it) : null,
       h("span", { class: "grow" }, it.label, it.tag ? h("span", { class: "tag" }, it.tag) : null,
         it.desc ? h("small", {}, it.desc) : null),
       row ? null : h("span", { class: "check" }, "✓"));
@@ -249,13 +273,34 @@ const STEPS = [
       },
     };
   },
-  // 2. Welcome
+  // 2. Terms of use: nothing after this step opens until they are accepted
+  async () => {
+    let link = (label, file) => h("button", { class: "action", type: "button",
+      onclick: () => win.openTrustedLinkIn(`https://github.com/line-inc/linebrowser/blob/main/${file}`, "tab") }, label);
+    let box = h("input", { type: "checkbox", id: "agree" });
+    box.checked = termsAccepted();
+    box.addEventListener("change", () => { $("next").disabled = !box.checked; });
+    return {
+      title: T.termsTitle, sub: T.termsSub, terms: true,
+      body: [h("div", { class: "card" }, h("ul", { class: "terms" }, ...T.termsList.map(x => h("li", {}, x))),
+          h("div", { class: "inline" }, link(T.termsRead, "TERMS.md"), link(T.privacyRead, "PRIVACY.md"))),
+        h("label", { class: "agree", for: "agree" }, box, T.termsAgree)],
+      next: async () => {
+        if (!box.checked) return false;
+        prefs.setIntPref(PREF_TERMS, TERMS_VERSION);
+        Services.prefs.savePrefFile(null);
+        if (termsOnly) { finish(); return false; }
+        return true;
+      },
+    };
+  },
+  // 3. Welcome
   async () => ({
     title: T.welcomeTitle, sub: T.welcomeSub,
     body: [feature("🛡️", T.f_shield), feature("📋", T.f_copy), feature("🚫", T.f_ai),
       feature("🔥", T.f_burn), feature("◫", T.f_split)],
   }),
-  // 3. Theme
+  // 4. Theme
   async () => {
     let active = (await AddonManager.getAddonsByTypes(["theme"])).find(a => a.isActive)?.id;
     let current = Object.entries({ dark: "line-dark@lineinc.ro", light: "line-light@lineinc.ro" })
@@ -269,24 +314,16 @@ const STEPS = [
       ], current, (t) => LineBrowser.setTheme(t), { row: true }),
     };
   },
-  // 4. Search engine
+  // 5. Search engine
   async () => {
     let search = await getSearchService();
     let engines = await search.getVisibleEngines();
-    let extra = [
-      { name: "Brave Search", url: "https://search.brave.com/search?q={searchTerms}", suggestUrl: "https://search.brave.com/api/suggest?q={searchTerms}" },
-      { name: "Startpage", url: "https://www.startpage.com/sp/search?query={searchTerms}" },
-      { name: "Qwant", url: "https://www.qwant.com/?q={searchTerms}", suggestUrl: "https://api.qwant.com/v3/suggest?q={searchTerms}&client=opensearch" },
-      { name: "Ecosia", url: "https://www.ecosia.org/search?q={searchTerms}" },
-    ].filter(x => !engines.some(e => e.name.toLowerCase().startsWith(x.name.split(" ")[0].toLowerCase())));
+    let extra = LINE_ENGINES.filter(x => !engines.some(e => e.name.toLowerCase().startsWith(x.name.split(" ")[0].toLowerCase())));
     let def = await search.getDefault();
     let items = [];
-    for (let e of engines) {
-      let img = null;
-      try { img = (await e.getIconURL?.()) || e.iconURI?.spec; } catch (err) {}
-      items.push({ id: "engine:" + e.name, label: e.name, img: img || null });
-    }
-    for (let x of extra) items.push({ id: "extra:" + x.name, label: x.name, icon: "🔎" });
+    let icons = await Promise.all(engines.map(e => engineIcon(e)));
+    engines.forEach((e, i) => items.push({ id: "engine:" + e.name, label: e.name, img: icons[i], letter: e.name[0] }));
+    for (let x of extra) items.push({ id: "extra:" + x.name, label: x.name, img: engineLogo(x), letter: x.name[0] });
     let sub = h("span", {}, T.searchSub(def.name));
     return {
       title: T.searchTitle, sub,
@@ -294,12 +331,7 @@ const STEPS = [
         let [kind, name] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
         let engine = search.getEngineByName(name);
         if (!engine && kind == "extra") {
-          let x = extra.find(e => e.name == name);
-          // Gecko 115: addUserEngine(name, url, alias); newer: addUserEngine(formInfo)
-          let impl = search.wrappedJSObject || search;
-          engine = impl.addUserEngine.length >= 2
-            ? await impl.addUserEngine(x.name, x.url, "")
-            : await impl.addUserEngine({ name: x.name, url: x.url, suggestUrl: x.suggestUrl });
+          engine = await addLineEngine(search, extra.find(e => e.name == name));
         }
         let reason = search.CHANGE_REASON?.USER ?? 0;
         await search.setDefault(engine, reason);
@@ -308,13 +340,19 @@ const STEPS = [
       }, { cls: "list" }),
     };
   },
-  // 5. Layout
+  // 6. Layout
   async () => {
     let current = prefs.getBoolPref("sidebar.verticalTabs", false) ? "side"
       : prefs.getIntPref("browser.uidensity", 0) == 1 ? "compact" : "top";
     return {
       title: T.layoutTitle, sub: T.layoutSub,
-      body: choices([
+      body: [choices([
+        { id: "line", img: "chrome://browser/content/linebrowser/dash/dash-icon.svg", label: T.k_line[0], desc: T.k_line[1] },
+        { id: "classic", icon: "▤", label: T.k_classic[0], desc: T.k_classic[1] },
+      ], prefs.getStringPref("linebrowser.look", "line"), (k) => {
+        prefs.setStringPref("linebrowser.look", k);
+        prefs.setBoolPref("linebrowser.home.enabled", k == "line");
+      }, { row: true }), choices([
         { id: "top", icon: "▭", label: T.l_top[0], desc: T.l_top[1] },
         // vertical tabs exist from Gecko 130 on (not in the Legacy edition)
         ...(Services.vc.compare(Services.appinfo.platformVersion, "130") >= 0
@@ -324,10 +362,10 @@ const STEPS = [
         prefs.setBoolPref("sidebar.revamp", true);
         prefs.setBoolPref("sidebar.verticalTabs", l == "side");
         prefs.setIntPref("browser.uidensity", l == "compact" ? 1 : 0);
-      }, { row: true }),
+      }, { row: true })],
     };
   },
-  // 6. Privacy + network
+  // 7. Privacy + network
   async () => {
     let strict = prefs.getStringPref("browser.contentblocking.category", "standard") == "strict";
     let socksHost = prefs.getStringPref("network.proxy.socks", "");
@@ -382,15 +420,9 @@ const STEPS = [
       ],
     };
   },
-  // 7. Extensions
+  // 8. Extensions
   async () => {
-    const ADDONS = [
-      { id: "uBlock0@raymondhill.net", text: T.x_shield, icon: "🛡️" },
-      { id: "addon@darkreader.org", slug: "darkreader", text: T.x_dark, icon: "🌗" },
-      { id: "sponsorBlocker@ajay.app", slug: "sponsorblock", text: T.x_sponsor, icon: "⏭️" },
-      { id: "{446900e4-71c2-419f-a6a7-df9c091e268b}", slug: "bitwarden-password-manager", text: T.x_bitwarden, icon: "🔐" },
-      { id: "@ublacklist", slug: "ublacklist", text: T.x_ublacklist, icon: "🚷" },
-    ];
+    const ADDONS = LINE_ADDONS.filter(a => a.setup).map(a => ({ ...a, text: [a.name, a[lang] || a.en] }));
     let rows = [];
     for (let a of ADDONS) {
       let have = await AddonManager.getAddonByID(a.id);
@@ -416,7 +448,7 @@ const STEPS = [
     }
     return { title: T.extTitle, sub: T.extSub, body: rows };
   },
-  // 8. Updates + account
+  // 9. Updates + account
   async () => {
     const { UpdateUtils } = ChromeUtils.importESModule("resource://gre/modules/UpdateUtils.sys.mjs");
     let auto = true;
@@ -441,7 +473,7 @@ const STEPS = [
       ],
     };
   },
-  // 9. Import + default browser
+  // 10. Import + default browser
   async () => {
     const { ShellService } = importModule("ShellService.sys.mjs", "browser/components/shell");
     let status = h("div", { class: "status" });
@@ -503,12 +535,18 @@ async function checkForUpdates(button, status) {
 
 // ---------------------------------------------------------------- flow
 let index = Math.min(prefs.getIntPref(PREF_STEP, 0), STEPS.length - 1);
+if (termsOnly || (index > TERMS_STEP && !termsAccepted())) index = TERMS_STEP;
 let current = null;
 
 function finish() {
+  // Skip and Esc lead to the terms as long as they are not accepted
+  if (!termsAccepted()) {
+    show(TERMS_STEP);
+    return;
+  }
   prefs.setBoolPref("linebrowser.setup.done", true);
   prefs.clearUserPref(PREF_STEP);
-  window.location.replace("about:home");
+  window.location.replace(prefs.getBoolPref("linebrowser.home.enabled", true) ? "about:linehome" : "about:home");
 }
 
 async function show(i) {
@@ -516,6 +554,7 @@ async function show(i) {
   prefs.setIntPref(PREF_STEP, i);
   current = await STEPS[i]();
   $("step-pill").textContent = T.step(i + 1, STEPS.length);
+  $("step-pill").hidden = $("dots").hidden = termsOnly;
   let pose = i == 0 ? "hello" : current.last ? "happy" : "laptop";
   let dash = $("dash");
   if (!dash.src.endsWith(`dash-${pose}.svg`)) {
@@ -528,17 +567,20 @@ async function show(i) {
   $("subtitle").replaceChildren(current.sub);
   $("body").replaceChildren(...[current.body].flat());
   $("dots").replaceChildren(...STEPS.map((_, j) => h("i", { class: j == i ? "on" : "" })));
-  $("back").hidden = i == 0;
+  $("back").hidden = i == 0 || termsOnly;
   $("skip").hidden = !!current.last;
-  $("next").disabled = false;
-  $("next").textContent = current.last ? T.start : T.next;
+  $("skip").textContent = current.terms && !termsAccepted() ? T.decline : T.skip;
+  $("next").disabled = !!current.terms && !termsAccepted();
+  $("next").textContent = current.last ? T.start : current.terms ? T.accept : T.next;
   document.documentElement.lang = lang;
   $("title").focus?.();
 }
 
-$("skip").textContent = T.skip;
 $("back").textContent = T.back;
-$("skip").addEventListener("click", finish);
+$("skip").addEventListener("click", () => {
+  if (current.terms && !termsAccepted()) Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+  else finish();
+});
 $("back").addEventListener("click", () => index > 0 && show(index - 1));
 $("next").addEventListener("click", async () => {
   if (current.next && !(await current.next())) return;

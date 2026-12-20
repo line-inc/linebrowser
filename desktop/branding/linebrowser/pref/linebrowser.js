@@ -85,6 +85,9 @@ pref("extensions.getAddons.showPane", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 pref("browser.ipProtection.enabled", false);
 pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", false);
+// The Line account takes its place (LineAccountButton.sys.mjs, which keeps it on
+// for people who already sync with it)
+pref("identity.fxaccounts.enabled", false);
 
 // ---- Privacy: strict tracking protection, HTTPS-only, Global Privacy Control -------
 // ("strict" itself is switched on at the first start, in LineBrowser.sys.mjs)
@@ -166,3 +169,11 @@ pref("extensions.unifiedExtensions.enabled", true);
 pref("linebrowser.accent", "green");
 pref("linebrowser.tabs.shape", "rounded");
 pref("linebrowser.ui.roundness", "normal");
+// The Line look (content/look.css) and Line Home (about:linehome) in new tabs
+pref("linebrowser.look", "line");
+pref("linebrowser.home.enabled", true);
+// No "drag tabs here" advert over the side tabs
+pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
+// Sums and units (12*7, 5 km in miles) are worked out in the address bar
+pref("browser.urlbar.suggest.calculator", true);
+pref("browser.urlbar.unitConversion.enabled", true);

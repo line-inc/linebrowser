@@ -2,7 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 :root { color-scheme: dark; font: 14px Inter, "Segoe UI", system-ui, sans-serif; }
-body { margin: 0; width: 300px; background: #0b0d0c; color: #f0faf2; padding: 12px; }
+/* wide scrollbars (Windows 7 to 10) take space inside the popup */
+html { overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #33403a transparent; }
+body { margin: 0; width: 340px; background: #0b0d0c; color: #f0faf2; padding: 12px; }
 header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 header img { width: 22px; height: 22px; }
 header span { margin-inline-start: auto; color: #a9bcad; font-size: 12px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -15,9 +17,22 @@ header span { margin-inline-start: auto; color: #a9bcad; font-size: 12px; max-wi
 .switch:checked::after { left: 19px; background: #fff; }
 .switch:disabled { opacity: .4; }
 .switch:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #5ee07a; outline-offset: 2px; }
-#burn { width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid #5a2323; background: #2a1212; color: #ff8a8a; font: inherit; font-weight: 600; cursor: pointer; }
-#confirm { color: #ffb3b3; font-size: 13px; }
-#confirm button { font: inherit; border-radius: 8px; border: 1px solid #243028; background: #151a16; color: inherit; padding: 4px 10px; cursor: pointer; }
-#yes { background: #7a1d1d !important; }
-footer { margin-top: 10px; text-align: center; }
-footer { color: #a9bcad; font-size: 12px; } footer b { color: #5ee07a; }
+select { font: inherit; font-size: 13px; color: inherit; background: #1b221d; border: 1px solid #2c3a30; border-radius: 10px; padding: 6px 8px; }
+select:focus-visible { outline: 2px solid #5ee07a; outline-offset: 2px; }
+[hidden] { display: none !important; }
+section { margin-top: 12px; }
+h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #a9bcad; }
+.buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.buttons button, #confirm button { font: inherit; font-size: 13px; color: inherit; background: #1b221d; border: 1px solid #2c3a30; border-radius: 10px; padding: 7px 11px; cursor: pointer; }
+.buttons button:hover { border-color: #39c653; }
+.danger { border-top: 1px solid #243028; padding-top: 12px; }
+.danger button { flex: 1; color: #ff9c9c; background: #2a1414; border-color: #5a2626; }
+#unhide i { font-style: normal; color: #5ee07a; }
+#note { width: 100%; box-sizing: border-box; margin-top: 8px; resize: vertical; font: inherit; font-size: 13px; color: inherit; background: #151a16; border: 1px solid #2c3a30; border-radius: 10px; padding: 8px 10px; }
+#note::placeholder { color: #a9bcad; opacity: 1; }
+#note:focus-visible { outline: 2px solid #5ee07a; outline-offset: 1px; }
+#status { margin: 0; padding: 8px 10px; border-radius: 10px; background: #12301b; color: #b9f3c6; font-size: 13px; }
+#confirm { margin-top: 10px; color: #ffc9c9; font-size: 13px; }
+#confirm p { margin: 0 0 8px; }
+#confirm #yes { background: #7a1d1d; border-color: #7a1d1d; color: #fff; }
+footer { margin-top: 12px; text-align: center; color: #a9bcad; font-size: 12px; }

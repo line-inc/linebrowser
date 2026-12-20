@@ -23,23 +23,56 @@ const RO = {
   "Corners": "Colțuri", "Buttons and the address bar": "Butoanele și bara de adrese",
   "Sharp": "Drepte", "Normal": "Normale", "Soft": "Moi",
   "Theme": "Temă", "Line Dark": "Line întunecat", "Line Light": "Line luminos", "System": "Ca sistemul",
+  "Simple view": "Vedere simplă", "Big text and only the buttons you need: for parents and grandparents": "Text mare și doar butoanele necesare: pentru părinți și bunici",
+  "Line Guard": "Line Guard", "Warns about sites that copy a bank, a courier or a big service, stops hidden commands in the clipboard and programs that pretend to be documents. On by default.": "Avertizează la site-uri care copiază o bancă, un curier sau un serviciu cunoscut și oprește comenzile ascunse din clipboard și programele care se dau drept documente. Pornit de la început.",
+  "Daily time limit": "Limită de timp pe zi", "15 minutes to 2 hours a day for the sites that eat your time.": "Între 15 minute și 2 ore pe zi pentru site-urile care îți mănâncă timpul.",
   "Page zoom": "Mărimea paginilor", "Default size of every website": "Mărimea implicită a fiecărui site",
   "New tab wallpaper": "Fundal pentru fila nouă",
-  "LineOS wallpapers are in the new tab's pencil menu": "Fundalurile LineOS sunt în meniul creionului din fila nouă",
   "Choose…": "Alege…",
   "Quick settings": "Setări rapide", "Tabs and browsing": "Taburi și navigare", "Line account": "Cont Line",
   "toolbar button ▣": "buton în bara de unelte ▣",
   "Universal Copy": "Copiere universală",
-  "Copy text and use right-click on sites that block it. Turn it on per site from the Line Tools button.":
-    "Copiezi text și folosești clic dreapta pe site-urile care le blochează. Pornește-o pe fiecare site din butonul Line Tools.",
   "AI Overview Blocker": "Blocare rezumate AI",
-  "Hides AI answers on Google, Bing and DuckDuckGo. On by default.": "Ascunde răspunsurile AI pe Google, Bing și DuckDuckGo. Pornită din start.",
-  "Video speed": "Viteza videoclipurilor",
-  "On any video: S slower, D faster, R reset (when not typing).": "La orice videoclip: S mai încet, D mai repede, R normal (când nu scrii).",
   "Dark pages": "Pagini întunecate", "Make any website dark, per site.": "Orice site devine întunecat, pe fiecare site în parte.",
   "Clean links": "Linkuri curate",
-  "Right-click a link → \"Copy clean link\" removes trackers like utm_ and fbclid.":
-    "Clic dreapta pe un link → „Copiază linkul curat” scoate urmăritori ca utm_ și fbclid.",
+  "Look": "Aspect",
+  "Line: the page is a card and Dash opens the menu": "Line: pagina e un card, iar Dash deschide meniul",
+  "Line": "Line",
+  "Classic": "Clasic",
+  "New tab": "Fila nouă",
+  "Line Home has sites, notes, a to-do list and a timer": "Line Home are site-uri, notițe, listă de făcut și cronometru",
+  "Simple": "Simplă",
+  "Choose a LineOS wallpaper or your own picture": "Alege un fundal LineOS sau poza ta",
+  "One box for everything": "O casetă pentru orice",
+  "Finds open tabs, bookmarks, history and every action of the browser.": "Găsește filele deschise, marcajele, istoricul și orice acțiune a browserului.",
+  "Open": "Deschide",
+  "Copy text and use right-click on sites that block it.": "Copiezi text și folosești clic dreapta pe site-urile care le blochează.",
+  "Hide something": "Ascunde ceva",
+  "Click a part of a page and it stays hidden on that site.": "Dai clic pe o parte din pagină și rămâne ascunsă pe acel site.",
+  "Easy reading": "Citire ușoară",
+  "Bigger spacing and a clear font, per site.": "Spații mai mari și un font clar, pe fiecare site în parte.",
+  "Read aloud": "Citește cu voce",
+  "Reads the selected text, or the whole article.": "Citește textul selectat sau tot articolul.",
+  "Notes for a site": "Notițe pentru un site",
+  "Write a note that you see again only on that site.": "Scrii o notiță pe care o revezi doar pe acel site.",
+  "Video tools": "Unelte video",
+  "Loop, louder ×2 and save a frame as a picture. Keys: S slower, D faster, R reset.": "Repetare, sunet ×2 și salvarea unui cadru ca poză. Taste: S mai încet, D mai repede, R normal.",
+  "Tab tools": "Unelte pentru file",
+  "Close doubles, sort by site, mute the others, copy all links, save all for later.": "Închide dublurile, sortează pe site-uri, oprește sunetul la celelalte, copiază toate linkurile, salvează tot pentru mai târziu.",
+  "Hides AI answers on Google, Bing, DuckDuckGo and Brave. On by default.": "Ascunde răspunsurile AI pe Google, Bing, DuckDuckGo și Brave. Pornită din start.",
+  "Hide YouTube Shorts": "Ascunde YouTube Shorts",
+  "Takes Shorts out of the home page, search and menu.": "Scoate Shorts din prima pagină, căutare și meniu.",
+  "Warm screen": "Ecran cald",
+  "Less blue light on every page.": "Mai puțină lumină albastră pe orice pagină.",
+  "Right-click a link to copy it without trackers, or selected text with its source.": "Clic dreapta pe un link ca să-l copiezi fără urmăritori sau pe un text selectat ca să-l copiezi cu sursa.",
+  "Forget this site": "Uită un site",
+  "Deletes the cookies, data and history of one site.": "Șterge cookie-urile, datele și istoricul unui singur site.",
+  "Add-ons worth having": "Extensii recomandate",
+  "Free add-ons made by other people, from the Mozilla add-ons site. Install only what you need.": "Extensii gratuite făcute de alți oameni, de pe site-ul de extensii Mozilla. Instalează doar ce îți trebuie.",
+  "Install": "Instalează",
+  "Installing…": "Se instalează…",
+  "Installed": "Instalat",
+  "Not available, try again": "Nu merge, încearcă din nou",
   "Actions": "Acțiuni", "Run Line setup again": "Pornește din nou configurarea Line",
   "Check for updates": "Caută actualizări", "🔥 Burn Data": "🔥 Șterge tot",
   "About": "Despre", "Privacy Policy": "Politica de confidențialitate", "Terms of Use": "Condiții de utilizare",
@@ -166,6 +199,9 @@ document.addEventListener("click", (e) => {
 
 const HAS_VERTICAL_TABS = Services.vc.compare(Services.appinfo.platformVersion, "130") >= 0;
 const TOGGLES = [
+  ["Simple view", "Big text and only the buttons you need: for parents and grandparents",
+    () => prefs.getBoolPref("linebrowser.simple", false),
+    (v) => LineBrowser.setSimpleView(v)],
   HAS_VERTICAL_TABS && ["Vertical tabs", "Tabs in the sidebar",
     () => prefs.getBoolPref("sidebar.verticalTabs", false),
     (v) => { prefs.setBoolPref("sidebar.revamp", true); prefs.setBoolPref("sidebar.verticalTabs", v); }],
@@ -306,6 +342,13 @@ function renderAccents() {
   }));
 }
 renderAccents();
+segmented("look", [["line", "Line"], ["classic", "Classic"]],
+  () => prefs.getStringPref("linebrowser.look", "line"),
+  (v) => prefs.setStringPref("linebrowser.look", v));
+segmented("newtab", [["true", "Line Home"], ["false", "Simple"]],
+  () => prefs.getBoolPref("linebrowser.home.enabled", true),
+  (v) => prefs.setBoolPref("linebrowser.home.enabled", v == "true"));
+$("open-bar").addEventListener("click", () => ChromeUtils.importESModule("resource:///modules/LineBar.sys.mjs").LineBar.toggle(win));
 segmented("tab-shape", [["square", "Square"], ["rounded", "Rounded"], ["pill", "Pill"]],
   () => prefs.getStringPref("linebrowser.tabs.shape", "rounded"),
   (v) => prefs.setStringPref("linebrowser.tabs.shape", v));
@@ -345,9 +388,16 @@ segmented("roundness", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft
 }
 // New tab wallpapers came with Gecko 128: the Legacy edition (115) has none
 if (Services.vc.compare(Services.appinfo.platformVersion, "128") < 0) {
-  $("wallpapers").closest(".pick-row").hidden = true;
+  let show = () => { $("wallpapers").closest(".pick-row").hidden = !prefs.getBoolPref("linebrowser.home.enabled", true); };
+  prefs.addObserver("linebrowser.home.enabled", show);
+  window.addEventListener("unload", () => prefs.removeObserver("linebrowser.home.enabled", show));
+  show();
 }
 $("wallpapers").addEventListener("click", () => {
+  if (prefs.getBoolPref("linebrowser.home.enabled", true)) {
+    win.openTrustedLinkIn("about:linehome#customize", "tab");
+    return;
+  }
   const W = "browser.newtabpage.activity-stream.newtabWallpapers.";
   prefs.setBoolPref(W + "enabled", true);
   prefs.setBoolPref(W + "user.enabled", true);
@@ -566,4 +616,48 @@ renderAccount();
       later(() => pose("hello"), 2200);
     }
   });
+}
+
+// Add-ons worth having (the list is in LineBrowser.sys.mjs)
+{
+  const { LINE_ADDONS } = ChromeUtils.importESModule("resource:///modules/LineBrowser.sys.mjs");
+  const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+  for (let a of LINE_ADDONS) {
+    let row = document.createElement("div");
+    row.className = "feature";
+    let icon = Object.assign(document.createElement("span"), { className: "icon", textContent: a.icon });
+    let text = document.createElement("div");
+    text.append(Object.assign(document.createElement("b"), { textContent: a.name }),
+      Object.assign(document.createElement("span"), { textContent: IS_RO ? a.ro : a.en }));
+    let button = Object.assign(document.createElement("button"), { className: "action", type: "button", textContent: "Install" });
+    button.setAttribute("aria-describedby", text.id = "addon-" + a.icon.codePointAt(0));
+    row.append(icon, text, button);
+    $("addon-list").append(row);
+    AddonManager.getAddonByID(a.id).then(have => {
+      if (have || !a.slug) {
+        button.disabled = true;
+        button.textContent = "Installed";
+      }
+    });
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.textContent = "Installing…";
+      try {
+        let install = await AddonManager.getInstallForURL(
+          `https://addons.mozilla.org/firefox/downloads/latest/${a.slug}/latest.xpi`,
+          { telemetryInfo: { source: "linebrowser-features" } });
+        await install.install();
+        button.textContent = "Installed";
+      } catch (e) {
+        console.error(e);
+        button.disabled = false;
+        button.textContent = "Not available, try again";
+      }
+    });
+  }
+}
+
+// about:line#account (the account button): the page is built by now
+if (location.hash == "#account") {
+  $("account").scrollIntoView({ block: "center" });
 }

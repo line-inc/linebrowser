@@ -53,6 +53,8 @@ export const SYNCED_PREFS = {
   "linebrowser.accent": "string",
   "linebrowser.tabs.shape": "string",
   "linebrowser.ui.roundness": "string",
+  "linebrowser.look": "string",
+  "linebrowser.home.enabled": "bool",
   "browser.newtabpage.activity-stream.newtabWallpapers.enabled": "bool",
   "browser.newtabpage.activity-stream.newtabWallpapers.user.enabled": "bool",
   "browser.newtabpage.activity-stream.newtabWallpapers.wallpaper": "string",

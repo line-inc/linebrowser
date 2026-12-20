@@ -5,17 +5,63 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Line Tools</title>
   <link rel="stylesheet" href="popup.css">
+  <script src="strings.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body>
   <header><img src="icons/line.svg" alt=""><b>Line Tools</b><span id="host"></span></header>
-  <label class="row"><span><b>Universal Copy</b><small>Copy &amp; right-click on this site</small></span><input type="checkbox" class="switch" id="copy"></label>
-  <label class="row"><span><b>Dark page</b><small>Make this site dark</small></span><input type="checkbox" class="switch" id="dark"></label>
-  <label class="row"><span><b>AI Overview Blocker</b><small>Google, Bing, DuckDuckGo, Brave</small></span><input type="checkbox" class="switch" id="ai"></label>
-  <label class="row"><span><b>Video speed keys</b><small>S slower · D faster · R reset</small></span><input type="checkbox" class="switch" id="video"></label>
-  <button id="burn" type="button">🔥 Burn Data</button>
-  <p id="confirm" hidden>Delete history, cookies, site data and cache, and close every tab? <button id="yes" type="button">Burn</button> <button id="no" type="button">Cancel</button></p>
-  <footer>All Line features: type <b>about:line</b> in the address bar</footer>
+  <p id="status" role="status" hidden></p>
+
+  <section id="site">
+    <h2 data-t>This site</h2>
+    <label class="row"><span><b data-t>Universal Copy</b><small data-t>Copy &amp; right-click where they are blocked</small></span><input type="checkbox" class="switch" id="copy"></label>
+    <label class="row"><span><b data-t>Dark page</b><small data-t>Make this site dark</small></span><input type="checkbox" class="switch" id="dark"></label>
+    <label class="row"><span><b data-t>Easy reading</b><small data-t>Bigger spacing and a clear font</small></span><input type="checkbox" class="switch" id="easy"></label>
+    <div class="buttons">
+      <button id="pick" type="button" data-t>Hide something…</button>
+      <button id="unhide" type="button" hidden><span data-t>Show again</span> <i id="count"></i></button>
+      <button id="read" type="button" data-t>Read aloud</button>
+    </div>
+    <label class="row" id="limit-row"><span><b data-t>Daily limit for this site</b></span><select id="limit"></select></label>
+    <textarea id="note" rows="2" maxlength="5000"></textarea>
+  </section>
+
+  <section id="videos" hidden>
+    <h2 data-t>Video</h2>
+    <div class="buttons">
+      <button data-video="loop" type="button" data-t>Loop</button>
+      <button data-video="loud" type="button" data-t>Louder ×2</button>
+      <button data-video="picture" type="button" data-t>Save picture</button>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-t>Tabs</h2>
+    <div class="buttons">
+      <button data-tabs="doubles" type="button" data-t>Close doubles</button>
+      <button data-tabs="sort" type="button" data-t>Sort by site</button>
+      <button data-tabs="mute" type="button" data-t>Mute others</button>
+      <button data-tabs="links" type="button" data-t>Copy all links</button>
+      <button data-tabs="later" type="button" data-t>Save for later</button>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-t>Everywhere</h2>
+    <label class="row"><span><b data-t>Line Guard</b><small data-t>Warns about fake sites, tricks and fake documents</small></span><input type="checkbox" class="switch" id="guard"></label>
+    <label class="row"><span><b data-t>AI Overview Blocker</b><small data-t>Google, Bing, DuckDuckGo, Brave</small></span><input type="checkbox" class="switch" id="aiBlocker"></label>
+    <label class="row"><span><b data-t>Hide YouTube Shorts</b><small data-t>Also from search and the menu</small></span><input type="checkbox" class="switch" id="noShorts"></label>
+    <label class="row"><span><b data-t>Video speed keys</b><small data-t>S slower · D faster · R reset</small></span><input type="checkbox" class="switch" id="videoSpeed"></label>
+    <label class="row"><span><b data-t>Warm screen</b><small data-t>Less blue light on every page</small></span><input type="checkbox" class="switch" id="warm"></label>
+  </section>
+
+  <section class="buttons danger">
+    <button id="forget" type="button" data-t>Forget this site</button>
+    <button id="burn" type="button" data-t>🔥 Burn Data</button>
+  </section>
+  <div id="confirm" role="alertdialog" aria-labelledby="question" hidden><p id="question"></p><button id="yes" type="button" data-t>Delete</button> <button id="no" type="button" data-t>Cancel</button></div>
+  <footer data-t>More Line features: about:line · Alt+L finds everything</footer>
 </body>
 </html>

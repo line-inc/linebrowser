@@ -12,7 +12,7 @@ h2 { margin: 0 0 4px; font-size: var(--font-size-large, 1.15em); font-weight: 60
 .info { margin: 0; line-height: 1.45; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 button {
-  font: inherit; cursor: pointer; padding: 6px 14px; border-radius: var(--border-radius-medium, 8px);
+  font: inherit; cursor: pointer; padding: 6px 14px; border-radius: 999px;
   border: 1px solid var(--button-border-color, color-mix(in srgb, currentColor 25%, transparent));
   background: var(--button-background-color, transparent); color: inherit;
 }

@@ -86,12 +86,24 @@ edit("browser/base/content/default-bookmarks.html", [
     (r'href="https://support\.mozilla\.org/kb/customize-firefox[^"]*"', f'href="{GITHUB}"'),
     (r'href="https://www\.mozilla\.org/contribute/[^"]*"', f'href="{SITE}"'),
     (r'href="https://www\.mozilla\.org/about/"', f'href="{DISCORD}"'),
+    (r'href="https://www\.mozilla\.org/firefox/(central/|\?utm)[^"]*"', 'href="https://line-inc.github.io/linebrowser/"'),
+    # no Mozilla or Firefox pictures next to Line links
+    (r' icon="@\w+_icon@"', "", "<!-- Line: no icons -->"),
+    (r"^#define \w+_icon data:.*\n", "", "<!-- Line: no icons -->"),
+    (r"(</title>|</TITLE>)", r"\1<!-- Line: no icons -->", "<!-- Line: no icons -->"),
 ])
 edit("browser/locales/en-US/browser/profile/default-bookmarks.ftl", [
     (r"^default-bookmarks-firefox-heading = Mozilla Firefox$", "default-bookmarks-firefox-heading = Line Browser"),
     (r"^default-bookmarks-firefox-customize = Customize Firefox$", "default-bookmarks-firefox-customize = Line Browser on GitHub"),
     (r"^default-bookmarks-firefox-community = Get Involved$", "default-bookmarks-firefox-community = Line Inc."),
     (r"^default-bookmarks-firefox-about = About Us$", "default-bookmarks-firefox-about = Line Discord"),
+])
+
+# 3b. In the Line look the main menu button is on the left: open its panel to the right.
+edit("browser/components/customizableui/content/panelUI.js", [
+    (r"^( +)await PanelMultiView\.openPopup\(this\.panel, anchor, \{\n",
+     r'''\g<0>\1  position: Services.prefs.getStringPref("linebrowser.look", "line") == "line" ? "bottomleft topleft" : "bottomright topright",\n''',
+     'getStringPref("linebrowser.look"'),
 ])
 
 # 4. Green accent everywhere the design system uses the (violet/blue) accent.
@@ -533,6 +545,29 @@ FunctionEnd
 
 \g<1>''', 'Function preLineLicense'),
 ])
+
+# Updates: Line Browser releases can share one Gecko version, so the build date decides.
+# Without this a newer (test) build "updates" itself back to the published release.
+edit("toolkit/mozapps/update/UpdateService.sys.mjs", [
+    (r'\(versionComparison == 0 && update\.buildID == buildID\)',
+     '(versionComparison == 0 && update.buildID <= buildID)'),
+])
+
+# The publisher in the Windows list of installed programs
+edit("browser/installer/windows/nsis/shared.nsh", [
+    (r'"Publisher" "Mozilla" 0', '"Publisher" "Line Inc." 0'),
+])
+
+# The AI library (onnxruntime.dll, main edition) needs one more Microsoft runtime file
+if (SRC / "toolkit/components/ml").exists():
+    edit("build/win32/moz.build", [
+        (r'^(if CONFIG\["WIN32_REDIST_DIR"\] and CONFIG\["COMPILE_ENVIRONMENT"\]:\n)',
+         r'\g<1>    FINAL_TARGET_FILES += ["%%%s/msvcp140_1.dll" % CONFIG["WIN32_REDIST_DIR"]]\n',
+         "msvcp140_1.dll"),
+    ], optional=True)
+    edit("browser/installer/package-manifest.in", [
+        (r'^(@BINPATH@/@MSVC_CXX_RUNTIME_DLL@\n)', r'\g<1>@BINPATH@/msvcp140_1.dll\n', "msvcp140_1.dll"),
+    ], optional=True)
 
 if failed:
     print("line-source-changes: FAILED", *failed, sep="\n  ")

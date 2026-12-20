@@ -47,7 +47,9 @@ sh "$HERE/scripts/render-artwork.sh" "$HERE/branding/source" "$BR"
 # the fox illustrations ("Kit") become Line pictures
 python3 -I "$HERE/scripts/replace-mascots.py" "$SRC"
 # the installer .exe gets its icon from a prebuilt 7-Zip stub with the Firefox logo
+# (LINEBROWSER_LINUX_ONLY=1, the Alpine package: no installer, nothing to change)
 for sfx in "$SRC"/other-licenses/7zstub/firefox/7zSD.*.sfx; do
+    [ -z "${LINEBROWSER_LINUX_ONLY:-}" ] || break
     python3 -I "$HERE/scripts/replace-pe-icon.py" "$sfx" "$BR/firefox.ico"
     # ... and "Firefox, Mozilla, 18.05" in its details: Line Browser and its version
     python3 -I "$HERE/scripts/replace-pe-version.py" "$sfx" "$LINEBROWSER_VERSION"

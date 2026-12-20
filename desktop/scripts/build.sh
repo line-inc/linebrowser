@@ -27,6 +27,22 @@ if [ "$(cut -d. -f1 browser/config/version.txt)" -lt 120 ]; then
         git remote add origin https://hg.mozilla.org/releases/mozilla-esr115
     fi
 fi
+# Windows: the Microsoft runtime files that go into the package. They come with the
+# Visual Studio files that configure downloads, so the very first build configures twice.
+ARCH=; case $PLATFORM in legacy-win32) ARCH=x86 ;; *win64) ARCH=x64 ;; esac
+copy_redist() {
+    R="$SRC/linebrowser-redist/$ARCH"; VS="$MOZBUILD_STATE_PATH/vs"
+    VC=$(ls -d "$VS"/VC/Redist/MSVC/[0-9]*/"$ARCH"/Microsoft.VC*.CRT 2>/dev/null | tail -1)
+    [ -n "$VC" ] || return 1
+    rm -rf "$R"; mkdir -p "$R/vc" "$R/ucrt"; cp "$VC"/*.dll "$R/vc/"
+    case $PLATFORM in legacy-*) # Windows 7 and 8 do not have the Universal CRT either
+        for d in "$VS/Windows Kits/10/Redist"/*/ucrt/DLLs/"$ARCH"; do cp "$d"/*.dll "$R/ucrt/"; done ;;
+    esac
+}
+if [ -n "$ARCH" ] && ! copy_redist; then
+    ./mach --no-interactive configure
+    copy_redist || { echo "the Microsoft runtime files are missing in $MOZBUILD_STATE_PATH/vs" >&2; exit 1; }
+fi
 ./mach --no-interactive configure
 ./mach --no-interactive build -j"$JOBS"
 # Windows: sign the programs as Line Inc. before they are packaged, when a
@@ -37,6 +53,10 @@ if [ -n "$SIGN" ]; then
 fi
 # (for Windows this also makes the installer: dist/linebrowser-*.installer.exe)
 ./mach --no-interactive package
+# a Windows package must start on a clean Windows: nothing it needs may be missing
+if [ -n "$ARCH" ]; then
+    python3 -I "$HERE/check-windows-dlls.py" "$PLATFORM" "obj-linebrowser-$PLATFORM"/dist/linebrowser-*."${PLATFORM#legacy-}".zip
+fi
 if [ -n "$SIGN" ]; then
     sh "$SIGN" "obj-linebrowser-$PLATFORM"/dist/linebrowser-*.installer.exe
 fi

@@ -1,0 +1,81 @@
+# Line Browser for LineOS Lite (Alpine Linux) - Line Inc. (https://lineinc.ro)
+# Maintainer: Line Inc. <packages@lineinc.ro>
+# The musl patches and the build steps come from Alpine's community/firefox-esr.
+# Built by build.sh, which fills in the versions from ../version.env.
+pkgname=linebrowser
+pkgver=@LINEBROWSER_VERSION@
+_gecko=@GECKO_VERSION@
+pkgrel=${LINEOS_PKGREL:-0}
+pkgdesc="A private web browser by Line Inc., built on Mozilla Gecko"
+url="https://lineinc.ro/downloads.html"
+arch="x86 x86_64"
+license="MPL-2.0"
+depends="ffmpeg7-libavcodec font-dejavu"
+_llvmver=23
+makedepends="alsa-lib-dev automake bsd-compat-headers cargo cbindgen clang$_llvmver
+	clang$_llvmver-libclang compiler-rt curl dbus-dev gettext-envsubst gtk+3.0-dev
+	hunspell-dev icu-dev imagemagick libevent-dev libffi-dev libjpeg-turbo-dev
+	libnotify-dev libogg-dev libtheora-dev libtool libvorbis-dev libvpx-dev
+	libwebp-dev libxcomposite-dev libxt-dev lld$_llvmver llvm llvm$_llvmver-dev m4
+	mesa-dev nasm nodejs nspr-dev nss-dev patchelf pciutils pipewire-dev
+	pulseaudio-dev py3-mozshellutil python3 rsvg-convert sed
+	wasi-compiler-rt~$_llvmver wasi-sdk wireless-tools-dev zip"
+source="firefox-${_gecko}esr.source.tar.xz
+	abseil-cpp.patch bmo-2056029-webrtc-libcamera.patch fix-fortify-system-wrappers.patch
+	fix-rust-target.patch glean-stub.patch lfs64.patch
+	libyuv-win-sources.patch musl-no-linux-prctl.patch rust-lto-thin.patch
+	rustix-statx.patch sandbox-sched_setscheduler.patch time64.patch wasip1.patch
+	stab.h mozconfig linebrowser.desktop"
+options="!check net"
+builddir="$srcdir/firefox-$_gecko"
+_app=/usr/lib/linebrowser
+ldpath="$_app"
+sonameprefix="$pkgname:"
+
+prepare() {
+	default_prepare
+	cp "$srcdir"/stab.h toolkit/crashreporter/google-breakpad/src/
+	local c
+	# cargo checks the files of vendored crates; the patches changed some
+	for c in alsa audio_thread_priority cc rustix wgpu-hal zeitstempel; do
+		sed -i 's/\("files":{\)[^}]*/\1/' third_party/rust/$c/.cargo-checksum.json
+	done
+	# branding, Line pages, settings and add-ons: the same step as Windows and Linux
+	LINEBROWSER_LINUX_ONLY=1 sh "$LINEBROWSER_DESKTOP"/scripts/prepare.sh "$builddir"
+}
+
+build() {
+	export CFLAGS="${CFLAGS/-fstack-clash-protection/} -g0 -O2"
+	export CXXFLAGS="${CXXFLAGS/-fstack-clash-protection/} -g0 -O2 -Wno-deprecated-builtins -Wno-deprecated-declarations"
+	export MOZ_BUILD_DATE="$(date "+%Y%m%d%H%M%S")"
+	ulimit -n 4096
+	unset RUSTFLAGS CARGO_PROFILE_RELEASE_OPT_LEVEL CARGO_PROFILE_RELEASE_LTO
+	export SHELL=/bin/sh USE_SHORT_LIBNAME=1 MOZ_NOSPAM=1
+	export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+	export MOZ_APP_REMOTINGNAME=linebrowser MOZ_REQUIRE_SIGNING=1
+	export MOZBUILD_STATE_PATH="$srcdir"/mozbuild
+	export RUST_TARGET="$CTARGET"
+	export CC="clang-$_llvmver" CXX="clang++-$_llvmver"
+	export LDFLAGS="$LDFLAGS -Wl,-rpath,$_app"
+	export CBUILD CHOST builddir
+	envsubst < "$srcdir"/mozconfig > "$builddir"/line-mozconfig
+	export MOZCONFIG="$builddir"/line-mozconfig MOZ_PARALLEL_BUILD="${JOBS:-4}"
+	./mach build -j"${JOBS:-4}"
+}
+
+package() {
+	DESTDIR="$pkgdir" ./mach install
+	local s _icons="$pkgdir$_app/browser/chrome/icons/default"
+	for s in 16 22 24 32 48 64 128 256; do
+		[ -f browser/branding/linebrowser/default$s.png ] || continue
+		install -Dm644 browser/branding/linebrowser/default$s.png "$_icons"/default$s.png
+		install -Dm644 browser/branding/linebrowser/default$s.png \
+			"$pkgdir"/usr/share/icons/hicolor/${s}x$s/apps/linebrowser.png
+	done
+	install -Dm644 "$srcdir"/linebrowser.desktop "$pkgdir"/usr/share/applications/linebrowser.desktop
+	install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/linebrowser/LICENSE
+	mkdir -p "$pkgdir"/usr/bin
+	rm -f "$pkgdir"/usr/bin/linebrowser "$pkgdir$_app"/linebrowser-bin
+	printf '#!/bin/sh\nexec %s/linebrowser "$@"\n' "$_app" > "$pkgdir"/usr/bin/linebrowser
+	chmod 755 "$pkgdir"/usr/bin/linebrowser
+}

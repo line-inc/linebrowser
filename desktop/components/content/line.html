@@ -42,6 +42,10 @@
     .staff[hidden] { display: none; }
     .staff svg { width: 1em; height: 1em; fill: #1a8f3a; flex: none; }
     .staff .tick { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    #line-tools .feature + .feature { margin-top: .7rem; }
+    #addon-list .feature { padding: .6rem 0; border-top: 1px solid var(--border); }
+    #addon-list .feature:first-child { border-top: 0; }
+    #addon-list .feature > div { flex: 1; }
   </style>
   <script src="chrome://browser/content/linebrowser/line.js" type="module"></script>
 </head>
@@ -57,11 +61,13 @@
         <h2>Personalize</h2>
         <div class="pick-row"><span class="grow">Accent colour<small>Tabs, address bar, buttons and Settings</small></span></div>
         <div class="swatches" id="accents" role="radiogroup" aria-label="Accent colour"></div>
+        <div class="pick-row"><span class="grow">Look<small>Line: the page is a card and Dash opens the menu</small></span><div class="segmented" id="look" role="radiogroup" aria-label="Look"></div></div>
+        <div class="pick-row"><span class="grow">New tab<small>Line Home has sites, notes, a to-do list and a timer</small></span><div class="segmented" id="newtab" role="radiogroup" aria-label="New tab"></div></div>
         <div class="pick-row"><span class="grow">Tab shape</span><div class="segmented" id="tab-shape" role="radiogroup" aria-label="Tab shape"></div></div>
         <div class="pick-row"><span class="grow">Corners<small>Buttons and the address bar</small></span><div class="segmented" id="roundness" role="radiogroup" aria-label="Corners"></div></div>
         <div class="pick-row"><span class="grow">Theme</span><div class="segmented" id="theme" role="radiogroup" aria-label="Theme"></div></div>
         <div class="pick-row"><span class="grow">Page zoom<small>Default size of every website</small></span><div class="segmented" id="zoom" role="radiogroup" aria-label="Page zoom"></div></div>
-        <div class="pick-row"><span class="grow">New tab wallpaper<small>LineOS wallpapers are in the new tab's pencil menu</small></span><button class="action" id="wallpapers" type="button">Choose…</button></div>
+        <div class="pick-row"><span class="grow">New tab wallpaper<small>Choose a LineOS wallpaper or your own picture</small></span><button class="action" id="wallpapers" type="button">Choose…</button></div>
       </div>
 
       <div class="card">
@@ -98,12 +104,33 @@
       </div>
 
       <div class="card">
+        <h2>Line Bar <span class="tag">Alt+L</span></h2>
+        <div class="feature"><span class="icon"><img src="chrome://browser/content/linebrowser/dash/dash-icon.svg" alt="" width="26" height="26"></span><div class="grow" style="flex:1"><b>One box for everything</b><span>Finds open tabs, bookmarks, history and every action of the browser.</span></div><button class="action" id="open-bar" type="button">Open</button></div>
+      </div>
+
+      <div class="card" id="line-tools">
         <h2>Line Tools <span class="tag">toolbar button ▣</span></h2>
-        <div class="feature"><span class="icon">📋</span><div><b>Universal Copy</b><span>Copy text and use right-click on sites that block it. Turn it on per site from the Line Tools button.</span></div></div>
-        <div class="feature" style="margin-top:.7rem"><span class="icon">🚫</span><div><b>AI Overview Blocker</b><span>Hides AI answers on Google, Bing and DuckDuckGo. On by default.</span></div></div>
-        <div class="feature" style="margin-top:.7rem"><span class="icon">⏩</span><div><b>Video speed</b><span>On any video: S slower, D faster, R reset (when not typing).</span></div></div>
-        <div class="feature" style="margin-top:.7rem"><span class="icon">🌗</span><div><b>Dark pages</b><span>Make any website dark, per site.</span></div></div>
-        <div class="feature" style="margin-top:.7rem"><span class="icon">🧼</span><div><b>Clean links</b><span>Right-click a link → "Copy clean link" removes trackers like utm_ and fbclid.</span></div></div>
+        <div class="feature"><span class="icon">🛡️</span><div><b>Line Guard</b><span>Warns about sites that copy a bank, a courier or a big service, stops hidden commands in the clipboard and programs that pretend to be documents. On by default.</span></div></div>
+        <div class="feature"><span class="icon">⏳</span><div><b>Daily time limit</b><span>15 minutes to 2 hours a day for the sites that eat your time.</span></div></div>
+        <div class="feature"><span class="icon">📋</span><div><b>Universal Copy</b><span>Copy text and use right-click on sites that block it.</span></div></div>
+        <div class="feature"><span class="icon">🙈</span><div><b>Hide something</b><span>Click a part of a page and it stays hidden on that site.</span></div></div>
+        <div class="feature"><span class="icon">📖</span><div><b>Easy reading</b><span>Bigger spacing and a clear font, per site.</span></div></div>
+        <div class="feature"><span class="icon">🔊</span><div><b>Read aloud</b><span>Reads the selected text, or the whole article.</span></div></div>
+        <div class="feature"><span class="icon">🌗</span><div><b>Dark pages</b><span>Make any website dark, per site.</span></div></div>
+        <div class="feature"><span class="icon">📝</span><div><b>Notes for a site</b><span>Write a note that you see again only on that site.</span></div></div>
+        <div class="feature"><span class="icon">🎬</span><div><b>Video tools</b><span>Loop, louder ×2 and save a frame as a picture. Keys: S slower, D faster, R reset.</span></div></div>
+        <div class="feature"><span class="icon">🗂️</span><div><b>Tab tools</b><span>Close doubles, sort by site, mute the others, copy all links, save all for later.</span></div></div>
+        <div class="feature"><span class="icon">🚫</span><div><b>AI Overview Blocker</b><span>Hides AI answers on Google, Bing, DuckDuckGo and Brave. On by default.</span></div></div>
+        <div class="feature"><span class="icon">🩳</span><div><b>Hide YouTube Shorts</b><span>Takes Shorts out of the home page, search and menu.</span></div></div>
+        <div class="feature"><span class="icon">🌅</span><div><b>Warm screen</b><span>Less blue light on every page.</span></div></div>
+        <div class="feature"><span class="icon">🧼</span><div><b>Clean links</b><span>Right-click a link to copy it without trackers, or selected text with its source.</span></div></div>
+        <div class="feature"><span class="icon">🧽</span><div><b>Forget this site</b><span>Deletes the cookies, data and history of one site.</span></div></div>
+      </div>
+
+      <div class="card" id="addons">
+        <h2>Add-ons worth having</h2>
+        <p class="status">Free add-ons made by other people, from the Mozilla add-ons site. Install only what you need.</p>
+        <div id="addon-list"></div>
       </div>
 
       <div class="card">
