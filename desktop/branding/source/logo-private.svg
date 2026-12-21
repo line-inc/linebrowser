@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <!-- Line Browser private windows: the Line square in the night colours -->
-  <rect x="32" y="32" width="448" height="448" rx="40" fill="#151f18"/>
-  <rect x="32" y="32" width="448" height="448" rx="40" fill="none" stroke="#39c653" stroke-width="20"/>
-  <rect x="200" y="328" width="112" height="22" rx="4" fill="#39c653"/>
+  <!-- Line Browser private windows: the Line globe in the night colours -->
+  <rect x="32" y="32" width="448" height="448" rx="96" fill="#151f18"/>
+  <rect x="42" y="42" width="428" height="428" rx="86" fill="none" stroke="#39c653" stroke-width="20"/>
+  <g fill="none" stroke="#39c653" stroke-width="24">
+    <circle cx="256" cy="256" r="150"/>
+    <ellipse cx="256" cy="256" rx="62" ry="150"/>
+  </g>
+  <rect x="96" y="240" width="320" height="32" rx="16" fill="#39c653"/>
 </svg>

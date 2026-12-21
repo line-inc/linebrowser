@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <!-- Line Browser - Line Inc. (https://lineinc.ro): the Line square with the dash -->
-  <rect x="32" y="32" width="448" height="448" rx="40" fill="#39c653"/>
-  <rect x="200" y="328" width="112" height="22" rx="4" fill="#0b0d0c"/>
+  <!-- Line Browser - Line Inc. (https://lineinc.ro): the globe with the Line dash as its equator -->
+  <rect x="32" y="32" width="448" height="448" rx="96" fill="#39c653"/>
+  <g fill="none" stroke="#0b0d0c" stroke-width="24">
+    <circle cx="256" cy="256" r="150"/>
+    <ellipse cx="256" cy="256" rx="62" ry="150"/>
+  </g>
+  <rect x="96" y="240" width="320" height="32" rx="16" fill="#0b0d0c"/>
 </svg>
