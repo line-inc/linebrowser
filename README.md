@@ -40,6 +40,36 @@ Line Browser for Windows, Linux and Android updates itself: it checks for a new
 version every 12 hours. The desktop browser reads its update feed from GitHub Pages
 (`line-inc.github.io/linebrowser/update`); the Android app reads the latest release.
 
+## 🆕 New look and features
+
+Pictures from the next version, now in testing.
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/line-guard-fake.png" alt="Line Guard: a fake courier page" /><br/><sub><b>Line Guard: a fake courier page</b></sub></td>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/line-guard-reported.png" alt="Line Guard: a page people reported" /><br/><sub><b>Line Guard: a page people reported</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/line-guard-command.png" alt="Line Guard: a hidden command" /><br/><sub><b>Line Guard: a hidden command</b></sub></td>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/focus.png" alt="Focus: 25 minutes without distractions" /><br/><sub><b>Focus: 25 minutes without distractions</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/simple-mode.png" alt="Simple mode: big text and buttons" /><br/><sub><b>Simple mode: big text and buttons</b></sub></td>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/send-to-phone.png" alt="Line Tools: send the page to the phone" /><br/><sub><b>Line Tools: send the page to the phone</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/settings.png" alt="Settings with Dash" /><br/><sub><b>Settings with Dash</b></sub></td>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/privacy.png" alt="Privacy and security" /><br/><sub><b>Privacy and security</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/addons.png" alt="Add-ons" /><br/><sub><b>Add-ons</b></sub></td>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/error-page.png" alt="Error pages with Dash" /><br/><sub><b>Error pages with Dash</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="desktop/screenshots/new/about-line.png" alt="about:line: colours and look" /><br/><sub><b>about:line: colours and look</b></sub></td>
+  </tr>
+</table>
+
 ## 🌿 Branches
 
 | Branch | What is in it |
