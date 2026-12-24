@@ -86,12 +86,15 @@ edit("browser/base/content/default-bookmarks.html", [
     (r'href="https://support\.mozilla\.org/kb/customize-firefox[^"]*"', f'href="{GITHUB}"'),
     (r'href="https://www\.mozilla\.org/contribute/[^"]*"', f'href="{SITE}"'),
     (r'href="https://www\.mozilla\.org/about/"', f'href="{DISCORD}"'),
-    (r'href="https://www\.mozilla\.org/firefox/(central/|\?utm)[^"]*"', 'href="https://line-inc.github.io/linebrowser/"'),
     # no Mozilla or Firefox pictures next to Line links
     (r' icon="@\w+_icon@"', "", "<!-- Line: no icons -->"),
     (r"^#define \w+_icon data:.*\n", "", "<!-- Line: no icons -->"),
     (r"(</title>|</TITLE>)", r"\1<!-- Line: no icons -->", "<!-- Line: no icons -->"),
 ])
+# Welcome to Firefox bookmark (dropped in Firefox 141+, kept for older ESR).
+edit("browser/base/content/default-bookmarks.html", [
+    (r'href="https://www\.mozilla\.org/firefox/(central/|\?utm)[^"]*"', 'href="https://line-inc.github.io/linebrowser/"'),
+], optional=True)
 edit("browser/locales/en-US/browser/profile/default-bookmarks.ftl", [
     (r"^default-bookmarks-firefox-heading = Mozilla Firefox$", "default-bookmarks-firefox-heading = Line Browser"),
     (r"^default-bookmarks-firefox-customize = Customize Firefox$", "default-bookmarks-firefox-customize = Line Browser on GitHub"),
