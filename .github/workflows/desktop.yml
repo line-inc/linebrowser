@@ -138,16 +138,18 @@ jobs:
           mkdir out
           case ${{ matrix.platform }} in
             linux64)
-              cp "$D"/linebrowser-*.tar.xz "out/linebrowser-$V-linux-x86_64.tar.xz"
+              cp "$D"/linebrowser-*.linux-x86_64.tar.xz "out/linebrowser-$V-linux-x86_64.tar.xz"
               cp "$D/linebrowser-update-tools.tar.xz" out/ ;;
             win64)
-              cp "$D"/linebrowser-*.zip "out/linebrowser-$V-windows-x64.zip"
+              cp "$D"/linebrowser-*.win64.zip "out/linebrowser-$V-windows-x64.zip"
               cp "$D"/linebrowser-*.installer.exe "out/LineBrowser-$V-Setup-x64.exe"
               [ -f "$D/linebrowser-store.msix" ] && cp "$D/linebrowser-store.msix" "out/LineBrowser-$V-Store-x64.msix" || true ;;
-            legacy-win64|legacy-win32)
-              A=${{ matrix.platform }}; A=${A#legacy-win}; A=$([ "$A" = 64 ] && echo x64 || echo x86)
-              cp "$D"/linebrowser-*.zip "out/linebrowser-$V-legacy-windows-$A.zip"
-              cp "$D"/linebrowser-*.installer.exe "out/LineBrowser-$V-Legacy-Setup-$A.exe" ;;
+            legacy-win64)
+              cp "$D"/linebrowser-*.win64.zip "out/linebrowser-$V-legacy-windows-x64.zip"
+              cp "$D"/linebrowser-*.installer.exe "out/LineBrowser-$V-Legacy-Setup-x64.exe" ;;
+            legacy-win32)
+              cp "$D"/linebrowser-*.win32.zip "out/linebrowser-$V-legacy-windows-x86.zip"
+              cp "$D"/linebrowser-*.installer.exe "out/LineBrowser-$V-Legacy-Setup-x86.exe" ;;
           esac
           ls -la out
 
