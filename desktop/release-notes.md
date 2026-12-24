@@ -2,6 +2,11 @@
 
 Built on the **Gecko engine by Mozilla**: Mozilla Gecko on Windows and Linux (the Extended Support Release, which gets Mozilla's security fixes) and **Mozilla GeckoView** on Android. On iPhone and iPad, Line Browser uses Apple WebKit, which Apple requires on iOS.
 
+### New in 1.0.6
+- **Cookie Shield**: cookie banners are refused automatically on first load, so the page stays quiet. Recognises the common frameworks (OneTrust, CookieBot, Didomi, Quantcast / TCF v2, Usercentrics, Osano, Sourcepoint, Iubenda, Complianz) and, if none is in the page, scans for a "Reject all", "Refuză", "Only necessary" button in your language. The site can be kept out of this in the Line Tools popup, like the other shields. Nothing is sent anywhere; the decision is made on your computer.
+- Line Tools bumped to 1.3.0 for Cookie Shield.
+- Fix carried from 1.0.5: the update feed is now rebuilt for every platform on each release.
+
 ### New in 1.0.5
 - **A new look of our own**: the page is a rounded card, tabs are soft capsules, the address bar sits in the middle, Line draws its own icons, and Dash opens the menu on the left. Prefer straight toolbars? Pick "Classic" in the setup or in about:line.
 - **Line Home** in new tabs: clock, search with the engine's logo, your sites, recently closed tabs, a to-do list, notes, a focus timer and LineOS wallpapers or your own picture. Everything stays on your computer.

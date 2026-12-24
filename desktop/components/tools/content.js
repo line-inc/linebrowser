@@ -19,6 +19,14 @@
     return;
   }
 
+  // ---------------------------------------------------------- Cookie Shield
+  // Refuse cookie banners automatically, so the page stays quiet.
+  // The site can opt out of this per-domain, like the other shields.
+  if (s.cookieShield !== false && !(s.cookieAccept || []).includes(host) &&
+      typeof window.lineCookieShield !== "undefined") {
+    window.lineCookieShield.start();
+  }
+
   function addStyle(css) {
     let style = document.createElement("style");
     style.textContent = css;

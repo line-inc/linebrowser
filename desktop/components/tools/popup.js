@@ -32,7 +32,7 @@ const status = (text) => { $("status").textContent = text; $("status").hidden = 
       browser.tabs.reload(tab.id);
     });
   }
-  for (let key of ["guard", "aiBlocker", "noShorts", "videoSpeed", "warm"]) {
+  for (let key of ["guard", "cookieShield", "aiBlocker", "noShorts", "videoSpeed", "warm"]) {
     $(key).checked = s[key];
     $(key).addEventListener("change", () => send({ type: "set", key, value: $(key).checked }));
   }

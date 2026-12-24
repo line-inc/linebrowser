@@ -7,7 +7,8 @@
 
 const DEFAULTS = {
   aiBlocker: true, videoSpeed: true, noShorts: false, warm: false,
-  guard: true, trusted: [], limits: {}, spent: {},
+  guard: true, cookieShield: true, trusted: [], cookieAccept: [],
+  limits: {}, spent: {},
   copySites: [], darkSites: [], readSites: [], hidden: {}, notes: {},
 };
 
