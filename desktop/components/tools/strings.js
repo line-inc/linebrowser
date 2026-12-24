@@ -21,7 +21,10 @@ const LINE_RO = {
   "Forget this site": "Uită acest site", "🔥 Burn Data": "🔥 Șterge tot",
   "Delete history, cookies, site data and cache, and close every tab?": "Ștergi istoricul, cookie-urile, datele site-urilor și memoria cache și închizi toate filele?",
   "Delete the cookies, data and history of this site? You will be signed out of it.": "Ștergi cookie-urile, datele și istoricul acestui site? Vei fi deconectat de pe el.",
-  "Delete": "Șterge", "Cancel": "Anulează",
+  "Delete": "Șterge", "Cancel": "Anulează", "This week": "Săptămâna aceasta",
+  "Refuses cookie banners automatically on first load": "Refuză automat bannerele de cookie-uri la prima deschidere",
+  "Cookie Shield": "Scut cookie-uri",
+  "Open page in Wayback Machine": "Deschide pagina în Wayback Machine",
   "More Line features: about:line · Alt+L finds everything": "Mai multe funcții Line: about:line · Alt+L găsește orice",
   "Copy clean link": "Copiază linkul curat", "Copy clean page address": "Copiază adresa curată a paginii",
   "Copy text with its source": "Copiază textul cu sursa",
@@ -60,6 +63,10 @@ const LINE_FILL = {
   limit: ["You set a limit of {x} minutes a day for this site.", "Ai pus pentru acest site o limită de {x} minute pe zi."],
   doc: ["“{x}” is a program that pretends to be a document. It was not saved.", "„{x}” este un program care se dă drept document. Nu a fost salvat."],
   minutes: ["{x} min a day", "{x} min pe zi"],
+  cookie1: ["{x} cookie banner refused", "{x} banner de cookie-uri refuzat"],
+  cookieN: ["{x} cookie banners refused", "{x} bannere de cookie-uri refuzate"],
+  guard1: ["{x} risky page caught", "{x} pagină riscantă oprită"],
+  guardN: ["{x} risky pages caught", "{x} pagini riscante oprite"],
 };
 const LF = (kind, x) => LINE_FILL[kind][LINE_IS_RO ? 1 : 0].replace("{x}", () => x);
 const LC = (kind, n) => LINE_COUNT[kind][LINE_IS_RO ? 1 : 0](n);

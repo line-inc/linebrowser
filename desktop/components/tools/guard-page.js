@@ -11,6 +11,11 @@
   /** A calm card over the page; the page cannot read or click it. */
   let open = null;
   function card({ title, text, yes, no, onYes, onNo, cover }) {
+    // Weekly privacy report: the page was flagged (top frame only, once).
+    if (top && !window.__lineGuardCounted) {
+      window.__lineGuardCounted = true;
+      try { browser.runtime.sendMessage({ type: "report", what: "guards" }); } catch (e) {}
+    }
     open?.remove();
     let box = document.createElement("div");
     box.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647";

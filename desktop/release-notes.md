@@ -4,7 +4,9 @@ Built on the **Gecko engine by Mozilla**: Mozilla Gecko on Windows and Linux (th
 
 ### New in 1.0.6
 - **Cookie Shield**: cookie banners are refused automatically on first load, so the page stays quiet. Recognises the common frameworks (OneTrust, CookieBot, Didomi, Quantcast / TCF v2, Usercentrics, Osano, Sourcepoint, Iubenda, Complianz) and, if none is in the page, scans for a "Reject all", "Refuză", "Only necessary" button in your language. The site can be kept out of this in the Line Tools popup, like the other shields. Nothing is sent anywhere; the decision is made on your computer.
-- Line Tools bumped to 1.3.0 for Cookie Shield.
+- **Weekly privacy report** in the Line Tools popup: how many cookie banners were refused and how many risky pages Line Guard caught in the past 7 days, on this profile. Counters reset every Monday and never leave your computer.
+- **Open page in Wayback Machine**: right-click a page or a link and pick "Open page in Wayback Machine" to see it at archive.org — for pages that are gone or that changed.
+- Line Tools bumped to 1.3.0 for Cookie Shield, the weekly report and the Wayback Machine right-click.
 - Fix carried from 1.0.5: the update feed is now rebuilt for every platform on each release.
 
 ### New in 1.0.5

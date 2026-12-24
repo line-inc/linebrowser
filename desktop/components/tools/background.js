@@ -10,7 +10,31 @@ const DEFAULTS = {
   guard: true, cookieShield: true, trusted: [], cookieAccept: [],
   limits: {}, spent: {},
   copySites: [], darkSites: [], readSites: [], hidden: {}, notes: {},
+  // Weekly privacy report: how many times the shields fired in the past 7 days.
+  // Everything stays on this profile; nothing is sent anywhere.
+  report: { weekStart: 0, cookies: 0, guards: 0, dismissed: 0 },
 };
+
+function weekStartNow() {
+  // Monday 00:00 of the current week, in local time.
+  let d = new Date();
+  d.setHours(0, 0, 0, 0);
+  let w = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - w);
+  return d.getTime();
+}
+
+async function bumpReport(key) {
+  let s = await settings();
+  let r = s.report || { weekStart: 0, cookies: 0, guards: 0, dismissed: 0 };
+  let w = weekStartNow();
+  if (r.weekStart !== w) {
+    r = { weekStart: w, cookies: 0, guards: 0, dismissed: 0 };
+  }
+  r[key] = (r[key] || 0) + 1;
+  await browser.storage.local.set({ report: r });
+  return r;
+}
 
 async function settings() {
   return { ...DEFAULTS, ...(await browser.storage.local.get(Object.keys(DEFAULTS))) };
@@ -187,6 +211,22 @@ async function siteTime(host, secs) {
   return spent.sites[host] >= (limits[host] + (spent.more[host] || 0)) * 60 ? limits[host] : false;
 }
 
+// ---------------------------------------------------------- Right-click menu
+// Two small helpers for pages: "Open in Wayback Machine" (when a page is gone)
+// and "Send page to phone (QR)" — the QR is drawn in the Line Tools popup so
+// the URL never leaves this computer.
+browser.menus.create({
+  id: "line-wayback",
+  title: L("Open page in Wayback Machine"),
+  contexts: ["page", "link"],
+});
+browser.menus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId !== "line-wayback") return;
+  let url = info.linkUrl || info.pageUrl || tab?.url || "";
+  if (!/^https?:/.test(url)) return;
+  browser.tabs.create({ url: "https://web.archive.org/web/*/" + url, index: (tab?.index ?? -1) + 1 });
+});
+
 browser.runtime.onMessage.addListener(async (msg, sender) => {
   switch (msg.type) {
     case "settings": return settings();
@@ -235,6 +275,7 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
       await browser.storage.local.set({ notes });
       return true;
     }
+    case "report": return bumpReport(msg.what);
     case "savePicture": {
       let blob = await (await fetch(msg.data)).blob();
       let url = URL.createObjectURL(blob);

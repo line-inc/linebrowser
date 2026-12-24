@@ -64,6 +64,16 @@ const status = (text) => { $("status").textContent = text; $("status").hidden = 
     b.addEventListener("click", async () => status(await send({ type: "tabs", tool: b.dataset.tabs, windowId: tab.windowId })));
   }
 
+  // ---------------------------------------------------------- Weekly privacy report
+  let r = s.report;
+  if (r && (r.cookies || r.guards)) {
+    let parts = [];
+    if (r.cookies) parts.push(LF(r.cookies == 1 ? "cookie1" : "cookieN", r.cookies));
+    if (r.guards)  parts.push(LF(r.guards  == 1 ? "guard1"  : "guardN",  r.guards));
+    $("report").textContent = parts.join(" · ");
+    $("report-box").hidden = false;
+  }
+
   let action = null;
   const ask = (text, run) => { $("question").textContent = L(text); action = run; $("confirm").hidden = false; $("confirm").scrollIntoView(); $("no").focus(); };
   $("burn").addEventListener("click", () => ask("Delete history, cookies, site data and cache, and close every tab?", () => send({ type: "burn" })));

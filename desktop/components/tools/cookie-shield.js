@@ -110,6 +110,11 @@
       // One more sweep after the banner's own dismiss animation (often 500ms),
       // for frameworks that layer a second banner for "analytics" cookies.
       setTimeout(() => clickReject(), 800);
+      // Count the refuse in the weekly privacy report, once per top frame.
+      if (!window.__lineCookieCounted && window.top === window) {
+        window.__lineCookieCounted = true;
+        try { browser.runtime.sendMessage({ type: "report", what: "cookies" }); } catch (e) {}
+      }
     }
   }
 
