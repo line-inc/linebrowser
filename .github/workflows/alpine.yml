@@ -69,7 +69,7 @@ jobs:
           docker run --rm --platform "$platform" \
             -v "$PWD:/src:ro" -v "$PWD/work:/work" \
             -v "$RUNNER_TEMP/lineos-lite.rsa:/key:ro" \
-            alpine:3.25 sh -c "sh /src/desktop/alpine/build.sh /src/firefox-*.source.tar.xz /work /key 4"
+            alpine:3.25 sh -c "sh /src/desktop/alpine/build.sh /src/firefox-*.source.tar.xz /work /key 4 && chown -R $(id -u):$(id -g) /work"
           rm -f "$RUNNER_TEMP/lineos-lite.rsa"
           find work/packages -name "*.apk" -exec cp {} out/ \;
           ls -la out
