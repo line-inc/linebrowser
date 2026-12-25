@@ -71,7 +71,13 @@ jobs:
             -v "$RUNNER_TEMP/lineos-lite.rsa:/key:ro" \
             alpine:3.25 sh -c "sh /src/desktop/alpine/build.sh /src/firefox-*.source.tar.xz /work /key 4 && chown -R $(id -u):$(id -g) /work"
           rm -f "$RUNNER_TEMP/lineos-lite.rsa"
-          find work/packages -name "*.apk" -exec cp {} out/ \;
+          # Rename each apk to the LineOS Lite convention:
+          # linebrowser-<ver>-r<rel>-alpine-v3.25-<arch>.apk  (built on alpine:3.25)
+          for f in $(find work/packages -name "*.apk"); do
+            d=${f%/*}; arch=${d##*/}
+            base=${f##*/}; stem=${base%.apk}
+            cp "$f" "out/${stem}-alpine-v3.25-${arch}.apk"
+          done
           ls -la out
 
       - uses: actions/upload-artifact@v4
