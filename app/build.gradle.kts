@@ -4,8 +4,8 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val baseVersionCode = 10004
-val baseVersionName = "1.0.4"
+val baseVersionCode = 10006
+val baseVersionName = "1.0.6"
 
 android {
     namespace = "com.example.linebrowser_copiedrepositories"
@@ -33,12 +33,31 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+
+    signingConfigs {
+        create("release") {
+            val keystoreB64 = System.getenv("ANDROID_KEYSTORE_B64")
+            val keystoreFile = file("release.keystore")
+            if (!keystoreB64.isNullOrBlank() && !keystoreFile.exists()) {
+                keystoreFile.writeBytes(java.util.Base64.getDecoder().decode(keystoreB64))
+            }
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: ""
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
             isShrinkResources = false
         }
         release {
+            val sc = signingConfigs.getByName("release")
+            if (sc.storeFile != null) { signingConfig = sc }
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(
