@@ -27,7 +27,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Point to preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          ls -la "$ANDROID_SDK_ROOT" || true
 
       - name: Grant gradlew execute
         run: chmod +x gradlew
