@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -39,7 +41,7 @@ android {
             val keystoreB64 = System.getenv("ANDROID_KEYSTORE_B64")
             val keystoreFile = file("release.keystore")
             if (!keystoreB64.isNullOrBlank() && !keystoreFile.exists()) {
-                keystoreFile.writeBytes(java.util.Base64.getDecoder().decode(keystoreB64))
+                keystoreFile.writeBytes(Base64.getDecoder().decode(keystoreB64))
             }
             if (keystoreFile.exists()) {
                 storeFile = keystoreFile
